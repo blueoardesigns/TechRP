@@ -15,9 +15,13 @@ async function getSharedSession(token: string) {
     .eq('share_token', token)
     .maybeSingle();
   if (!session || !(session as any).share_token) return null;
-  // Reject expired share links.
+  // Reject expired share links. An unparsable value is treated as expired —
+  // authorization must fail closed, never proceed on malformed state.
   const expiresAt = (session as any).share_expires_at as string | null;
-  if (expiresAt && new Date(expiresAt).getTime() < Date.now()) return null;
+  if (expiresAt) {
+    const expiryTime = new Date(expiresAt).getTime();
+    if (!Number.isFinite(expiryTime) || expiryTime < Date.now()) return null;
+  }
 
   const { data: user } = await (supabase as any)
     .from('users')

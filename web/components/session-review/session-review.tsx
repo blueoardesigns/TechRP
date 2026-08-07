@@ -41,6 +41,7 @@ export function SessionReview({
   const [comments, setComments] = useState<SessionComment[]>([]);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [seekRequest, setSeekRequest] = useState<{ index: number; nonce: number } | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!commentsEndpoint) return;
@@ -85,11 +86,19 @@ export function SessionReview({
   const onDelete = useCallback(
     async (commentId: string) => {
       if (!commentsEndpoint) return;
+      setDeleteError(null);
       const res = await fetch(
         `${commentsEndpoint}/${commentId}?author_token=${getAuthorToken()}`,
         { method: 'DELETE' },
       );
-      if (!res.ok) return;
+      if (!res.ok) {
+        // A revoked link (404) or a delete attempt by someone other than the
+        // author/owner (403) must not fail silently — the control did nothing
+        // visible otherwise.
+        const data = await res.json().catch(() => null);
+        setDeleteError(data?.error ?? 'Failed to delete comment.');
+        return;
+      }
       setComments((prev) => prev.filter((c) => c.id !== commentId));
     },
     [commentsEndpoint],
@@ -103,6 +112,9 @@ export function SessionReview({
 
   return (
     <div className="space-y-3">
+      {deleteError && (
+        <p className="text-[11px] text-red-400">{deleteError}</p>
+      )}
       <TranscriptReview
         messages={messages}
         personaName={personaName}
