@@ -295,7 +295,11 @@ export default async function SessionDetailPage({ params, searchParams }: { para
               )}
               {isOwner && (
                 <div className="pt-2 border-t border-white/[0.06]">
-                  <ShareDialog sessionId={params.id} initialToken={(session as any).share_token ?? null} />
+                  <ShareDialog
+                    sessionId={params.id}
+                    initialToken={(session as any).share_token ?? null}
+                    initialMode={(session as any).share_mode === 'review' ? 'review' : 'summary'}
+                  />
                 </div>
               )}
             </div>
