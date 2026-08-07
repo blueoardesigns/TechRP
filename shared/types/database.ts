@@ -4,12 +4,13 @@
 // migrations under web/supabase/*.sql. This file is hand-maintained — when you
 // add a column in a migration, mirror it here.
 //
-// Coverage note: only the five core tables (organizations, users, personas,
-// training_sessions, playbooks) are fully typed. Other tables referenced by API
-// routes (subscriptions, coach_instances, minute_transactions, notifications,
-// webhook_events, etc.) are not yet modelled here, so queries against them must
-// still be cast. Row types are complete for reads; Insert/Update fields are all
-// optional to stay permissive for existing write call-sites.
+// Coverage note: only the six core tables (organizations, users, personas,
+// training_sessions, playbooks, session_comments) are fully typed. Other tables
+// referenced by API routes (subscriptions, coach_instances, minute_transactions,
+// notifications, webhook_events, etc.) are not yet modelled here, so queries
+// against them must still be cast. Row types are complete for reads;
+// Insert/Update fields are all optional to stay permissive for existing write
+// call-sites.
 
 export type AppRole = 'individual' | 'company_admin' | 'coach' | 'superuser'
 
@@ -243,6 +244,9 @@ export type Database = {
           share_token: string | null
           share_enabled_at: string | null
           share_expires_at: string | null
+          // contact-mode + review-share extensions
+          contact_mode: string | null
+          share_mode: string
         }
         Insert: {
           id?: string
@@ -264,6 +268,8 @@ export type Database = {
           share_token?: string | null
           share_enabled_at?: string | null
           share_expires_at?: string | null
+          contact_mode?: string | null
+          share_mode?: string
         }
         Update: {
           id?: string
@@ -285,6 +291,8 @@ export type Database = {
           share_token?: string | null
           share_enabled_at?: string | null
           share_expires_at?: string | null
+          contact_mode?: string | null
+          share_mode?: string
         }
         Relationships: []
       }
@@ -330,6 +338,39 @@ export type Database = {
         }
         Relationships: []
       }
+      session_comments: {
+        Row: {
+          id: string
+          session_id: string
+          author_name: string
+          body: string
+          anchor_message_index: number
+          anchor_offset_seconds: number | null
+          author_token_hash: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          session_id?: string
+          author_name?: string
+          body?: string
+          anchor_message_index?: number
+          anchor_offset_seconds?: number | null
+          author_token_hash?: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          session_id?: string
+          author_name?: string
+          body?: string
+          anchor_message_index?: number
+          anchor_offset_seconds?: number | null
+          author_token_hash?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
     }
     // The Supabase client generic requires these keys to resolve query result
     // types. They are intentionally empty until modelled (mirrors the shape that
@@ -347,5 +388,6 @@ export type User = Database['public']['Tables']['users']['Row']
 export type Persona = Database['public']['Tables']['personas']['Row']
 export type TrainingSession = Database['public']['Tables']['training_sessions']['Row']
 export type Playbook = Database['public']['Tables']['playbooks']['Row']
+export type SessionComment = Database['public']['Tables']['session_comments']['Row']
 
 export type UserRole = 'technician' | 'manager'
