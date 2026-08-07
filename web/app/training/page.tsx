@@ -599,6 +599,7 @@ export default function TrainingPage() {
         personaId: persona?.id ?? null,
         personaName: persona?.name ?? null,
         personaScenarioType: persona?.scenarioType ?? null,
+        contactMode: contactModeRef.current,
       });
 
       sessionIdRef.current = session.id;
@@ -607,7 +608,7 @@ export default function TrainingPage() {
       if (messagesToSave.length > 0) {
         setSaveStatus('assessing');
         try {
-          const assessment = await generateAssessment(messagesToSave, persona ?? undefined);
+          const assessment = await generateAssessment(messagesToSave, persona ?? undefined, contactModeRef.current);
           await updateSessionAssessment(session.id, JSON.stringify(assessment));
         } catch (err) { console.error('Assessment error:', err); }
       }

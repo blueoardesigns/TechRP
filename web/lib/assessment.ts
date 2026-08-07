@@ -37,7 +37,11 @@ async function fetchScenarioPlaybook(scenarioType: string): Promise<string | nul
  * Generate an AI assessment of a training session using Claude.
  * Automatically fetches the scenario playbook to use as the rubric.
  */
-export async function generateAssessment(messages: Message[], persona?: PersonaContext): Promise<Assessment> {
+export async function generateAssessment(
+  messages: Message[],
+  persona?: PersonaContext,
+  contactMode?: string
+): Promise<Assessment> {
   try {
     // Try to load the active playbook for this scenario to use as rubric
     const playbookContent = persona?.scenarioType
@@ -47,7 +51,7 @@ export async function generateAssessment(messages: Message[], persona?: PersonaC
     const response = await fetch('/api/assess', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages, persona, playbookContent }),
+      body: JSON.stringify({ messages, persona, playbookContent, contact_mode: contactMode ?? null }),
     });
 
     if (!response.ok) {

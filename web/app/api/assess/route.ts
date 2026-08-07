@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import Anthropic from '@anthropic-ai/sdk';
 import { createClient } from '@supabase/supabase-js';
 import { createServerSupabase, createServiceSupabase } from '@/lib/supabase-server';
+import { isContactMode } from '@/lib/contact-mode';
 
 const anthropic = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY || '',
@@ -24,12 +25,17 @@ interface AssessmentRequest {
   messages: Message[];
   persona?: PersonaContext;
   playbookContent?: string | null;  // Active scenario playbook, if available
+  contact_mode?: unknown;
 }
 
 export async function POST(request: NextRequest) {
   try {
     const body: AssessmentRequest = await request.json();
     const { messages, persona, playbookContent } = body;
+
+    const channelLine = isContactMode(body.contact_mode) && body.contact_mode !== 'phone'
+      ? `\nCHANNEL: This was an in-person visit, not a phone call${body.contact_mode === 'scheduled_visit' ? ' — the meeting had been scheduled by phone in advance' : ' — the rep arrived unannounced'}. Judge the opening and rapport accordingly.\n`
+      : '';
 
     if (!messages || !Array.isArray(messages) || messages.length === 0) {
       return NextResponse.json(
@@ -196,7 +202,7 @@ DISCOVERY MEETING GRADING RUBRIC (overrides standard BD criteria for this sessio
       : '';
 
     // Create the assessment prompt
-    const assessmentPrompt = `You are an experienced sales manager grading a training call for a water damage restoration company. ${scenarioContext}${playbookSection}${discoveryRubric}
+    const assessmentPrompt = `You are an experienced sales manager grading a training call for a water damage restoration company. ${scenarioContext}${channelLine}${playbookSection}${discoveryRubric}
 
 Here is the conversation transcript:
 

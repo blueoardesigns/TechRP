@@ -7,6 +7,8 @@ import { ActionsWithPlayback } from './actions-with-playback';
 import { CoachNotes } from './coach-notes';
 import { notFound } from 'next/navigation';
 import { getDisplayScore, type Assessment } from '@/lib/scoring';
+import { contactModeLabel, isContactMode } from '@/lib/contact-mode';
+import { getScenarioConfig } from '@/lib/personas';
 import { AppShell } from '@/components/app-shell';
 import { SectionCard } from '@/components/ui/section-card';
 import { ScoreBadge } from '@/components/ui/score-badge';
@@ -276,6 +278,14 @@ export default async function SessionDetailPage({ params, searchParams }: { para
                 <div className="flex items-start justify-between gap-2">
                   <span className="text-xs text-slate-500 shrink-0">Scenario</span>
                   <span className="text-xs text-slate-300 text-right">{scenarioType.replace(/_/g, ' ')}</span>
+                </div>
+              )}
+              {scenarioType && isContactMode((session as any).contact_mode) && (
+                <div className="flex items-center justify-between">
+                  <span className="text-xs text-slate-500">Contact</span>
+                  <span className="text-xs text-slate-300">
+                    {contactModeLabel((session as any).contact_mode, getScenarioConfig(scenarioType))}
+                  </span>
                 </div>
               )}
               <div className="flex items-center justify-between">
