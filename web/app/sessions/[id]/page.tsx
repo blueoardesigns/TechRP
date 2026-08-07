@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { createServerSupabase } from '@/lib/supabase-server';
 import { createServiceRoleClient as createServiceSupabase } from '@/lib/supabase';
+import { parseTranscript, type TranscriptMessage } from '@/lib/transcript';
 import { ShareDialog } from './share-dialog';
 import { RecordingPlayer } from './recording-player';
 import { ActionsWithPlayback } from './actions-with-playback';
@@ -88,19 +89,9 @@ function formatDateTime(d: string): string {
   });
 }
 
-interface Message { role: 'user' | 'assistant'; content: string; timestamp?: string; }
-
 function parseAssessment(a: string | null): Assessment | null {
   if (!a) return null;
   try { return JSON.parse(a); } catch { return null; }
-}
-
-function parseTranscript(t: string | null): Message[] {
-  if (!t) return [];
-  try {
-    const p = JSON.parse(t);
-    return Array.isArray(p) ? p : [];
-  } catch { return []; }
 }
 
 export default async function SessionDetailPage({ params, searchParams }: { params: { id: string }; searchParams?: { back?: string } }) {
