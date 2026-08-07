@@ -91,6 +91,11 @@ export function TranscriptReview({
             <div className="max-w-[85%] flex flex-col gap-1">
               <div
                 id={`msg-${i}`}
+                {...(seekable && {
+                  role: 'button',
+                  tabIndex: 0,
+                  'aria-label': `Seek to message ${i + 1}`,
+                })}
                 className={[
                   'group relative max-w-full rounded-xl px-3 py-2',
                   msg.role === 'user'
@@ -101,6 +106,12 @@ export function TranscriptReview({
                 ].join(' ')}
                 onClick={() => {
                   if (seekable) onSeek(i);
+                }}
+                onKeyDown={(e) => {
+                  if (seekable && (e.key === 'Enter' || e.key === ' ')) {
+                    e.preventDefault();
+                    onSeek(i);
+                  }
                 }}
               >
                 <div className="flex items-center justify-between gap-2 mb-1">
@@ -140,6 +151,7 @@ export function TranscriptReview({
                       {(c.mine || canModerate) && (
                         <button
                           type="button"
+                          aria-label="Delete comment"
                           className="text-slate-500 hover:text-red-400 leading-none"
                           onClick={(e) => {
                             e.stopPropagation();
