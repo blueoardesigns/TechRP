@@ -2,6 +2,7 @@
 import { createServiceSupabase } from '@/lib/supabase-server';
 import { notFound } from 'next/navigation';
 import { getDisplayScore, gradeColor, type Assessment, type ActionToTake } from '@/lib/scoring';
+import { SessionReview } from '@/components/session-review/session-review';
 import type { Metadata } from 'next';
 
 export const dynamic = 'force-dynamic';
@@ -10,7 +11,7 @@ async function getSharedSession(token: string) {
   const supabase = createServiceSupabase();
   const { data: session } = await (supabase as any)
     .from('training_sessions')
-    .select('id, user_id, started_at, ended_at, assessment, persona_name, persona_scenario_type, share_token, share_expires_at')
+    .select('id, user_id, started_at, ended_at, assessment, persona_name, persona_scenario_type, share_token, share_expires_at, share_mode, transcript, vapi_call_id')
     .eq('share_token', token)
     .maybeSingle();
   if (!session || !(session as any).share_token) return null;
@@ -179,6 +180,21 @@ export default async function SharePage({ params }: { params: { token: string } 
                 </li>
               ))}
             </ol>
+          </section>
+        )}
+
+        {(session as any).share_mode === 'review' && (
+          <section className="bg-gray-900 border border-white/10 rounded-2xl p-6">
+            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-4">Recording & Transcript</p>
+            <SessionReview
+              transcript={(session as any).transcript}
+              startedAt={(session as any).started_at}
+              personaName={personaName}
+              hasRecording={!!(session as any).vapi_call_id}
+              recordingEndpoint={`/api/share/${params.token}/recording`}
+              commentsEndpoint={`/api/share/${params.token}/comments`}
+              canModerate={false}
+            />
           </section>
         )}
 

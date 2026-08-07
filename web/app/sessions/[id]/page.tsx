@@ -6,6 +6,7 @@ import { ShareDialog } from './share-dialog';
 import { RecordingPlayer } from './recording-player';
 import { ActionsWithPlayback } from './actions-with-playback';
 import { CoachNotes } from './coach-notes';
+import { SessionReview } from '@/components/session-review/session-review';
 import { notFound } from 'next/navigation';
 import { getDisplayScore, type Assessment } from '@/lib/scoring';
 import { contactModeLabel, isContactMode } from '@/lib/contact-mode';
@@ -232,23 +233,15 @@ export default async function SessionDetailPage({ params, searchParams }: { para
             {messages.length === 0 ? (
               <p className="text-center py-8 text-slate-600 text-sm">No transcript available.</p>
             ) : (
-              <div className="max-h-[480px] overflow-y-auto flex flex-col gap-3 pr-1">
-                {messages.map((msg, i) => (
-                  <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                    <div className={[
-                      'max-w-[85%] rounded-xl px-3 py-2',
-                      msg.role === 'user'
-                        ? 'bg-sky-500/15 border border-sky-500/20 rounded-br-none'
-                        : 'bg-slate-800 border border-white/[0.06] rounded-bl-none',
-                    ].join(' ')}>
-                      <p className={`text-[9px] font-semibold mb-1 ${msg.role === 'user' ? 'text-emerald-400' : 'text-sky-400'}`}>
-                        {msg.role === 'user' ? 'You' : (personaName || 'Contact')}
-                      </p>
-                      <p className="text-xs text-slate-300 leading-relaxed whitespace-pre-wrap">{msg.content}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <SessionReview
+                transcript={session.transcript}
+                startedAt={session.started_at}
+                personaName={personaName}
+                hasRecording={false}
+                recordingEndpoint={(session as any).share_token ? `/api/share/${(session as any).share_token}/recording` : undefined}
+                commentsEndpoint={(session as any).share_token ? `/api/share/${(session as any).share_token}/comments` : undefined}
+                canModerate={isOwner}
+              />
             )}
           </SectionCard>
         </div>
