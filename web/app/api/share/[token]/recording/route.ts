@@ -8,12 +8,24 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createServiceSupabase } from '@/lib/supabase-server';
 import { loadReviewSession } from '@/lib/share-access';
 import { resolveRecordingUrl } from '@/lib/recording';
+import { allowRequest, clientKey } from '@/lib/rate-limit';
+
+// A real listener starting playback and scrubbing back and forth a few times
+// issues a handful of presign requests per minute at most; each one costs a
+// Vapi API call plus a SigV4 signature, so this caps well above normal use
+// while still bounding a scripted loop.
+const RATE_LIMIT = 30;
+const RATE_WINDOW_MS = 60 * 1000;
 
 export async function POST(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: { token: string } },
 ) {
   try {
+    if (!allowRequest(`recording:${clientKey(request)}`, RATE_LIMIT, RATE_WINDOW_MS)) {
+      return NextResponse.json({ error: 'Too many requests — try again later' }, { status: 429 });
+    }
+
     const service = createServiceSupabase();
     const session = await loadReviewSession(service, params.token);
     if (!session) return NextResponse.json({ error: 'Not found' }, { status: 404 });

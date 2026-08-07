@@ -9,20 +9,17 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createHash } from 'crypto';
 import { createServiceSupabase } from '@/lib/supabase-server';
 import { loadReviewSession } from '@/lib/share-access';
-import { allowRequest } from '@/lib/rate-limit';
+import { allowRequest, clientKey } from '@/lib/rate-limit';
 import { parseTranscript, messageOffsetSeconds } from '@/lib/transcript';
 
 const MAX_NAME = 60;
 const MAX_BODY = 2000;
+const MAX_AUTHOR_TOKEN = 256;
 const RATE_LIMIT = 20;
 const RATE_WINDOW_MS = 60 * 60 * 1000;
 
 function hashToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
-}
-
-function clientKey(request: NextRequest): string {
-  return request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown';
 }
 
 function publicComment(row: any, viewerHash: string | null) {
@@ -91,6 +88,9 @@ export async function POST(
   }
   if (!authorToken) {
     return NextResponse.json({ error: 'Missing author token' }, { status: 400 });
+  }
+  if (authorToken.length > MAX_AUTHOR_TOKEN) {
+    return NextResponse.json({ error: 'Invalid author token' }, { status: 400 });
   }
 
   // The anchor must name a real line in this transcript — otherwise the comment

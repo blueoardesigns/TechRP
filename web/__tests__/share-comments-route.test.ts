@@ -15,6 +15,7 @@ vi.mock('@/lib/share-access', () => ({
 }))
 vi.mock('@/lib/rate-limit', () => ({
   allowRequest: (...a: unknown[]) => mockAllowRequest(...a),
+  clientKey: () => 'test-client',
 }))
 vi.mock('@/lib/api-auth', () => ({
   requireUser: (...a: unknown[]) => mockRequireUser(...a),
@@ -117,6 +118,16 @@ describe('POST /api/share/[token]/comments', () => {
     mockLoadReviewSession.mockResolvedValue(null)
     const res = await POST(post(VALID), params)
     expect(res.status).toBe(404)
+    expect(mockInsert).not.toHaveBeenCalled()
+  })
+
+  // author_token is unauthenticated input fed straight into sha256 — without
+  // a cap, nothing stops an oversized value from being sent on every request
+  // to this public route. Legitimate callers only ever send a 64-char hex
+  // token, so this cannot reject a real client.
+  it('rejects an author token over 256 characters', async () => {
+    const res = await POST(post({ ...VALID, author_token: 'a'.repeat(257) }), params)
+    expect(res.status).toBe(400)
     expect(mockInsert).not.toHaveBeenCalled()
   })
 
