@@ -59,6 +59,13 @@ describe('loadReviewSession', () => {
     const s = await loadReviewSession(serviceReturning({ ...ROW, share_expires_at: null }), 'tok')
     expect(s?.id).toBe('sess-1')
   })
+
+  // An unparsable expiry date is treated as malformed state. Authorization must fail
+  // closed when expiry is corrupted or invalid—never proceed with uncertain dates.
+  it('refuses a token with an unparsable expiry date', async () => {
+    const s = await loadReviewSession(serviceReturning({ ...ROW, share_expires_at: 'not a date' }), 'tok')
+    expect(s).toBeNull()
+  })
 })
 
 describe('allowRequest', () => {

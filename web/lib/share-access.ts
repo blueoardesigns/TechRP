@@ -27,7 +27,13 @@ export async function loadReviewSession(
 
   if (!data || !data.share_token) return null;
   if (data.share_mode !== 'review') return null;
-  if (data.share_expires_at && new Date(data.share_expires_at).getTime() < Date.now()) return null;
+
+  // If expiry is present, it must be a valid, unexpired date. An unparsable value
+  // is treated as expired—authorization must fail closed, never proceed on malformed state.
+  if (data.share_expires_at) {
+    const expiryTime = new Date(data.share_expires_at).getTime();
+    if (!Number.isFinite(expiryTime) || expiryTime < Date.now()) return null;
+  }
 
   return {
     id: data.id,
