@@ -41,8 +41,11 @@ mobile B/C can start immediately because mobile already has tokens.
 2. **Scope is the signed-in app.** Marketing pages (`/`, `lp`, `lp2`, `about`, `pricing`)
    and `sentry-example-page` are out of scope.
 3. **Web stays dark-only.** No light mode in this pass.
-4. **Fonts unchanged.** Web keeps Plus Jakarta Sans; mobile keeps the system font
-   (SF / Roboto). Matching type scale matters more than matching family.
+4. **Web switches to Inter (approved 2026-11-30)**, replacing Plus Jakarta Sans, to sit
+   closer to the iOS system font. Load via `next/font/google` in `web/app/layout.tsx`
+   (self-hosted, no layout shift) and remove the Google Fonts `@import` from
+   `globals.css`. Because the font is set on `html`, marketing pages change too — accepted,
+   no separate marketing font. Mobile keeps the system font (SF / Roboto).
 5. **No new animation libraries.** Web: Tailwind/CSS transitions + keyframes. Mobile: RN
    `Animated` (already used). Adding Reanimated needs a native rebuild + TestFlight
    cycle — not worth it for this scope.
@@ -167,7 +170,7 @@ line reference — no assessment schema change in this spec.
 ## Out of scope
 
 Light mode, marketing pages, Cmd+K command palette, persona gallery redesign,
-new fonts, Reanimated, assessment schema changes. (Cmd+K and persona gallery are
+fonts beyond Inter, Reanimated, assessment schema changes. (Cmd+K and persona gallery are
 candidates for a follow-up spec.)
 
 ## Success criteria
@@ -185,5 +188,5 @@ candidates for a follow-up spec.)
 ## Open questions
 
 1. ~~Web background~~ — resolved: `#0A0A0A` (see Tokens).
-2. Keep Plus Jakarta Sans on web, or switch to Inter to look closer to iOS system font?
+2. ~~Web font~~ — resolved: Inter (see Decisions #4).
 3. Mockups: build them as a clickable artifact before implementation planning?
