@@ -62,10 +62,16 @@ Add to `web/tailwind.config.ts` `theme.extend`, values mirrored from `mobile/lib
 
 | Token | Value | Replaces |
 |---|---|---|
-| `bg` | `#000000` | `gray-950` page backgrounds |
-| `surface` | `#0D0D0D` | `gray-900`, `slate-900` cards |
-| `surface-alt` | `#141414` | `gray-800`, `slate-800` inputs/rows |
-| `surface-high` | `#1C1C1E` | `gray-700` hover/raised |
+| `bg` | `#0A0A0A` | `gray-950` page backgrounds |
+| `surface` | `#141414` | `gray-900`, `slate-900` cards |
+| `surface-alt` | `#1C1C1E` | `gray-800`, `slate-800` inputs/rows |
+| `surface-high` | `#242426` | `gray-700` hover/raised |
+
+**Web-only deviation (approved 2026-11-30):** web uses a softer `#0A0A0A` page
+background instead of OLED `#000` for large monitors. Surfaces shift up one step
+so cards keep visible contrast against the lighter page (`#0D0D0D` on `#0A0A0A`
+would be indistinguishable). Mobile keeps `#000`/`#0D0D0D`/`#141414`/`#1C1C1E`.
+Accent, text, border and score tokens are identical across apps.
 | `accent` / `accent-dark` / `accent-light` | `#0EA5E9` / `#0284C7` / `#38BDF8` | all `blue-*`, `indigo-*`, `sky-*` brand uses |
 | `text-muted` | `#8E8E93` | `gray-400`, `slate-400` |
 | `text-dim` | `#3A3A3C` | `gray-600` |
@@ -178,6 +184,6 @@ candidates for a follow-up spec.)
 
 ## Open questions
 
-1. Approve OLED pure black (`#000`) for web, or a softer `#0A0A0A` for large monitors?
+1. ~~Web background~~ — resolved: `#0A0A0A` (see Tokens).
 2. Keep Plus Jakarta Sans on web, or switch to Inter to look closer to iOS system font?
 3. Mockups: build them as a clickable artifact before implementation planning?
