@@ -167,6 +167,45 @@ line reference — no assessment schema change in this spec.
 
 ---
 
+## Workstream D — Scenario selection and call options (mobile, mirrored on web training)
+
+Current: `train/index.tsx` is a `SectionList` with emoji icons and emoji medals; tapping
+picks a random persona and pushes `train/pre-call.tsx`, which shows the persona, difficulty
+pills, the opening line, static tips and Start Call.
+
+### Choose scenario (`train/index.tsx`)
+
+- Header: greeting + "Pick your next rep".
+- Mastery card: progress bar (medaled / total), gold/silver/bronze counts as colored dots
+  (no emoji), streak.
+- **Recommended card** — *new behavior*: suggests one scenario from the user's most recent
+  improvement theme. v1 rule (deterministic, no LLM — CLAUDE.md Rule 5): the scenario of the
+  user's lowest-scoring session in the last 14 days, with that session's first improvement as
+  the headline. Hidden when the user has no sessions.
+- Segmented control: Technician / Business development (biz dev split into Cold call and
+  Discovery meeting subsections).
+- Scenario rows: line icon (replaces `ScenarioConfig.icon` emoji), label, one-line
+  description, medal chip, best score ("Not tried" when none).
+
+### Call options (`train/pre-call.tsx`)
+
+- Back button + scenario label.
+- Persona hero card: initials avatar, name, personality chip, brief description.
+- **"Different person"** — *new behavior*: re-rolls the random persona for the same scenario
+  without going back.
+- **How you meet** — the Contact Mode picker owned by the 2026-08-07 spec, styled as a
+  segmented control. Hidden for `homeowner_inbound` / `homeowner_facetime` per that spec.
+- Difficulty segmented control with a one-line meaning under it (copy derived from
+  `DIFFICULTY_MODIFIERS`, using the persona's first name).
+- "They'll open with" quote card (opener follows contact mode once Contact Mode ships).
+- "Your goal" card — one line per scenario/contact mode. *New content*: needs a `goal`
+  string added to `ScenarioConfig` (and per contact mode).
+- "Before you start" tips collapsed by default.
+- Sticky footer: "Start call with {first name}" ("Start visit" for in-person modes) and
+  remaining minutes from `GET /api/calls/check-minutes`.
+
+---
+
 ## Out of scope
 
 Light mode, marketing pages, Cmd+K command palette, persona gallery redesign,
