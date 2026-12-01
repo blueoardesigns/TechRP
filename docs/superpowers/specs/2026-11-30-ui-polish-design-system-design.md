@@ -1,7 +1,9 @@
 # UI Polish: Shared Design System, Live Call Screen, Rewarding Results — Design
 
 Date: 2026-11-30
-Status: Draft, awaiting approval (mockups pending)
+Status: Approved 2026-11-30, ready for implementation planning
+Mockups: https://claude.ai/artifact/Jc7ydfgqurz2ZLMTM23DbJ (approved). Workstream D's three
+new behaviors (recommended rep, "Different person", per-scenario goal) are confirmed in scope.
 
 Three workstreams, ordered by dependency. Workstream A unblocks B and C on web;
 mobile B/C can start immediately because mobile already has tokens.
@@ -228,4 +230,4 @@ candidates for a follow-up spec.)
 
 1. ~~Web background~~ — resolved: `#0A0A0A` (see Tokens).
 2. ~~Web font~~ — resolved: Inter (see Decisions #4).
-3. Mockups: build them as a clickable artifact before implementation planning?
+3. ~~Mockups~~ — resolved: built and approved (link above).
