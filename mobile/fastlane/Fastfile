@@ -66,12 +66,15 @@ platform :ios do
     app_pwd  = ENV["FASTLANE_APPLE_APPLICATION_SPECIFIC_PASSWORD"]
     app_pwd  = zshrc_pwd if (app_pwd.nil? || app_pwd.empty?) && !zshrc_pwd.empty?
     raise "FASTLANE_APPLE_APPLICATION_SPECIFIC_PASSWORD not set" unless app_pwd && !app_pwd.empty?
+    # Pass the password by env-var reference (@env:) so it never appears in the
+    # echoed command line or fastlane logs.
+    ENV["ALTOOL_APP_PASSWORD"] = app_pwd
     sh("xcrun", "altool",
       "--upload-app",
       "--type", "ios",
       "--file", ipa,
       "--username", apple_id,
-      "--password", app_pwd
+      "--password", "@env:ALTOOL_APP_PASSWORD"
     )
   end
 
