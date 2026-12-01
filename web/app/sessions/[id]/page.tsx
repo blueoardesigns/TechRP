@@ -1,12 +1,16 @@
 import Link from 'next/link';
 import { createServerSupabase } from '@/lib/supabase-server';
 import { createServiceRoleClient as createServiceSupabase } from '@/lib/supabase';
+import { parseTranscript, type TranscriptMessage } from '@/lib/transcript';
 import { ShareDialog } from './share-dialog';
 import { RecordingPlayer } from './recording-player';
 import { ActionsWithPlayback } from './actions-with-playback';
 import { CoachNotes } from './coach-notes';
+import { SessionReview } from '@/components/session-review/session-review';
 import { notFound } from 'next/navigation';
 import { getDisplayScore, type Assessment } from '@/lib/scoring';
+import { contactModeLabel, isContactMode } from '@/lib/contact-mode';
+import { SCENARIOS } from '@/lib/personas';
 import { AppShell } from '@/components/app-shell';
 import { SectionCard } from '@/components/ui/section-card';
 import { ScoreBadge } from '@/components/ui/score-badge';
@@ -86,19 +90,9 @@ function formatDateTime(d: string): string {
   });
 }
 
-interface Message { role: 'user' | 'assistant'; content: string; timestamp?: string; }
-
 function parseAssessment(a: string | null): Assessment | null {
   if (!a) return null;
   try { return JSON.parse(a); } catch { return null; }
-}
-
-function parseTranscript(t: string | null): Message[] {
-  if (!t) return [];
-  try {
-    const p = JSON.parse(t);
-    return Array.isArray(p) ? p : [];
-  } catch { return []; }
 }
 
 export default async function SessionDetailPage({ params, searchParams }: { params: { id: string }; searchParams?: { back?: string } }) {
@@ -115,6 +109,10 @@ export default async function SessionDetailPage({ params, searchParams }: { para
   const assessment = parseAssessment(session.assessment);
   const personaName = (session as any).persona_name;
   const scenarioType = (session as any).persona_scenario_type;
+  // A persona_scenario_type stored on an old session may no longer exist in
+  // SCENARIOS (personas.ts is edited over time) — look it up defensively so a
+  // stale value omits the Contact row instead of 500ing the whole page.
+  const scenarioConfig = SCENARIOS.find((s) => s.type === scenarioType);
 
   const backHref = searchParams?.back ?? '/sessions';
   const backLabel = backHref.startsWith('/coached-teams')
@@ -239,23 +237,18 @@ export default async function SessionDetailPage({ params, searchParams }: { para
             {messages.length === 0 ? (
               <p className="text-center py-8 text-slate-600 text-sm">No transcript available.</p>
             ) : (
-              <div className="max-h-[480px] overflow-y-auto flex flex-col gap-3 pr-1">
-                {messages.map((msg, i) => (
-                  <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                    <div className={[
-                      'max-w-[85%] rounded-xl px-3 py-2',
-                      msg.role === 'user'
-                        ? 'bg-sky-500/15 border border-sky-500/20 rounded-br-none'
-                        : 'bg-slate-800 border border-white/[0.06] rounded-bl-none',
-                    ].join(' ')}>
-                      <p className={`text-[9px] font-semibold mb-1 ${msg.role === 'user' ? 'text-emerald-400' : 'text-sky-400'}`}>
-                        {msg.role === 'user' ? 'You' : (personaName || 'Contact')}
-                      </p>
-                      <p className="text-xs text-slate-300 leading-relaxed whitespace-pre-wrap">{msg.content}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <SessionReview
+                transcript={session.transcript}
+                startedAt={session.started_at}
+                personaName={personaName}
+                hasRecording={false}
+                commentsEndpoint={
+                  isOwner && (session as any).share_mode === 'review' && (session as any).share_token
+                    ? `/api/share/${(session as any).share_token}/comments`
+                    : undefined
+                }
+                canModerate={isOwner}
+              />
             )}
           </SectionCard>
         </div>
@@ -278,6 +271,14 @@ export default async function SessionDetailPage({ params, searchParams }: { para
                   <span className="text-xs text-slate-300 text-right">{scenarioType.replace(/_/g, ' ')}</span>
                 </div>
               )}
+              {scenarioConfig && isContactMode((session as any).contact_mode) && (
+                <div className="flex items-center justify-between">
+                  <span className="text-xs text-slate-500">Contact</span>
+                  <span className="text-xs text-slate-300">
+                    {contactModeLabel((session as any).contact_mode, scenarioConfig)}
+                  </span>
+                </div>
+              )}
               <div className="flex items-center justify-between">
                 <span className="text-xs text-slate-500">Date</span>
                 <span className="text-xs text-slate-400">{formatDateTime(session.started_at)}</span>
@@ -294,7 +295,11 @@ export default async function SessionDetailPage({ params, searchParams }: { para
               )}
               {isOwner && (
                 <div className="pt-2 border-t border-white/[0.06]">
-                  <ShareDialog sessionId={params.id} initialToken={(session as any).share_token ?? null} />
+                  <ShareDialog
+                    sessionId={params.id}
+                    initialToken={(session as any).share_token ?? null}
+                    initialMode={(session as any).share_mode === 'review' ? 'review' : 'summary'}
+                  />
                 </div>
               )}
             </div>

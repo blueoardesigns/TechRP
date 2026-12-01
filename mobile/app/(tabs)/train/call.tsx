@@ -9,14 +9,18 @@ import { supabase } from '../../../lib/supabase';
 import { Persona, TranscriptEntry } from '../../../lib/types';
 import { getVapi, isVapiAvailable } from '../../../lib/vapi';
 import { VAPI_ASSISTANT_ID, GROQ_MODEL, pickVoice, getScenarioConfig, DIFFICULTY_MODIFIERS, Difficulty } from '../../../lib/scenarios';
+import { type ContactMode, getContactModeModifier, isContactMode } from '../../../lib/contact-mode';
 import TranscriptMessage from '../../../components/TranscriptMessage';
 import { colors, spacing, radius } from '../../../lib/theme';
 
 type CallStatus = 'connecting' | 'connected' | 'ending';
 
 export default function CallScreen() {
-  const { personaId, difficulty: diffParam } = useLocalSearchParams<{ personaId: string; difficulty?: string }>();
+  const { personaId, difficulty: diffParam, contactMode: modeParam } = useLocalSearchParams<{
+    personaId: string; difficulty?: string; contactMode?: string;
+  }>();
   const difficulty: Difficulty = (['easy', 'medium', 'hard'].includes(diffParam ?? '') ? diffParam : 'medium') as Difficulty;
+  const contactMode: ContactMode = isContactMode(modeParam) ? modeParam : 'phone';
   const [persona, setPersona] = useState<Persona | null>(null);
   const [messages, setMessages] = useState<TranscriptEntry[]>([]);
   const [callStatus, setCallStatus] = useState<CallStatus>('connecting');
@@ -82,14 +86,25 @@ export default function CallScreen() {
     callStartRef.current = new Date();
     vapiCallIdRef.current = null;
     try {
+      const scenario = getScenarioConfig(p.scenario_type);
+      const openingOverrides = contactMode === 'phone'
+        ? { firstMessage: p.first_message }
+        : { firstMessageMode: 'assistant-speaks-first-with-model-generated-message' };
+
       const callInfo = await vapi.start(VAPI_ASSISTANT_ID, {
         model: {
           provider: 'groq',
           model: GROQ_MODEL,
-          messages: [{ role: 'system', content: DIFFICULTY_MODIFIERS[difficulty] + p.system_prompt }],
+          messages: [{
+            role: 'system',
+            content:
+              DIFFICULTY_MODIFIERS[difficulty] +
+              getContactModeModifier(contactMode, scenario?.group ?? 'technician') +
+              p.system_prompt,
+          }],
         },
         voice: { provider: '11labs', voiceId, model: 'eleven_flash_v2_5', speed: 1.07 },
-        firstMessage: p.first_message,
+        ...openingOverrides,
         maxDurationSeconds: 600,
       } as any);
       if ((callInfo as any)?.id) vapiCallIdRef.current = (callInfo as any).id;
@@ -147,6 +162,7 @@ export default function CallScreen() {
       persona_scenario_type: activePersona.scenario_type,
       transcript,
       assessment: null,
+      contact_mode: contactMode,
       vapi_call_id: vapiCallIdRef.current,
       started_at: callStartRef.current.toISOString(),
       ended_at: new Date().toISOString(),

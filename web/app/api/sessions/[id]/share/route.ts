@@ -19,7 +19,7 @@ export async function POST(
   // or is a superuser).
   const { data: session } = await supabase
     .from('training_sessions')
-    .select('id, user_id, organization_id, share_token')
+    .select('id, user_id, organization_id, share_token, share_mode')
     .eq('id', params.id)
     .maybeSingle();
 
@@ -30,14 +30,18 @@ export async function POST(
 
   const body = await request.json().catch(() => ({}));
   const enabled = body?.enabled !== false; // default enable
+  const mode = body?.mode === 'review' ? 'review' : 'summary';
 
   if (enabled) {
-    const token = randomBytes(24).toString('hex');
+    // Reuse the existing token when there is one, so switching a link between
+    // summary and review does not break a URL already sent to someone.
+    const token = session.share_token ?? randomBytes(24).toString('hex');
     const expiresAt = new Date(Date.now() + SHARE_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000).toISOString();
     await supabase
       .from('training_sessions')
       .update({
         share_token: token,
+        share_mode: mode,
         share_enabled_at: new Date().toISOString(),
         share_expires_at: expiresAt,
       })
@@ -45,6 +49,7 @@ export async function POST(
     return NextResponse.json({
       url: `${APP_URL}/share/session/${token}`,
       token,
+      mode,
       expiresAt,
     });
   }

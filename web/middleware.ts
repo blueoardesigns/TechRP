@@ -13,6 +13,9 @@ const PUBLIC_PREFIXES = [
   // in the URL is the authentication; both the page and the API route are
   // anon-accessible. See web/app/coach/connections/[id]/confirm/page.tsx.
   '/api/coach/connections/',
+  // Public session review links. The share token in the URL is the
+  // authentication; each route validates it via loadReviewSession.
+  '/api/share/',
 ];
 const PUBLIC_PATH_PREFIXES = [
   '/coach/connections/', // /coach/connections/[token]/confirm

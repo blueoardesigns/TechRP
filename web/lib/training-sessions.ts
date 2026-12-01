@@ -9,6 +9,7 @@ interface SaveTrainingSessionParams {
   personaId?: string | null;
   personaName?: string | null;
   personaScenarioType?: string | null;
+  contactMode?: string | null;
 }
 
 export async function saveTrainingSession(params: SaveTrainingSessionParams) {
@@ -27,6 +28,7 @@ export async function saveTrainingSession(params: SaveTrainingSessionParams) {
       persona_id: params.personaId ?? null,
       persona_name: params.personaName ?? null,
       persona_scenario_type: params.personaScenarioType ?? null,
+      contact_mode: params.contactMode ?? null,
     }),
   });
   const data = await res.json();

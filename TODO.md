@@ -26,6 +26,9 @@ Last updated: 2026-04-14
 
 ## Personas & Playbooks
 
+- [x] **Contact mode picker (phone / cold visit / scheduled visit)** — nine scenarios let the rep choose how they're reaching the persona; in-person modes drop the phone-flavored canned opener and let the persona open in character, and a scheduled visit knows a prior phone call arranged the meeting. Web + mobile. Spec: `docs/superpowers/specs/2026-08-07-contact-mode-and-session-review-design.md`. Implemented 2026-08-07.
+- [x] **Review-mode share links with transcript-anchored comments** — a shared session can now expose the recording and full transcript, and anyone with the link can leave a named comment pinned to a transcript line that surfaces during playback. Same spec. Implemented 2026-08-07.
+  - **Pending:** apply `web/supabase/contact-mode-migration.sql` and `web/supabase/session-comments-migration.sql` in Supabase, then run the manual UI walkthrough (both need a logged-in browser).
 
 ---
 

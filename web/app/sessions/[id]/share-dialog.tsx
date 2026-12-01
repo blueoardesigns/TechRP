@@ -1,11 +1,22 @@
 // web/app/sessions/[id]/share-dialog.tsx
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
-export function ShareDialog({ sessionId, initialToken }: { sessionId: string; initialToken: string | null }) {
+type ShareMode = 'summary' | 'review';
+
+export function ShareDialog({
+  sessionId,
+  initialToken,
+  initialMode,
+}: {
+  sessionId: string;
+  initialToken: string | null;
+  initialMode: ShareMode;
+}) {
   const [open, setOpen] = useState(false);
   const [token, setToken] = useState<string | null>(initialToken);
+  const [mode, setMode] = useState<ShareMode>(initialMode);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -13,12 +24,12 @@ export function ShareDialog({ sessionId, initialToken }: { sessionId: string; in
     ? `${typeof window !== 'undefined' ? window.location.origin : ''}/share/session/${token}`
     : null;
 
-  const toggle = async (enabled: boolean) => {
+  const toggle = async (enabled: boolean, modeOverride?: ShareMode) => {
     setBusy(true);
     const res = await fetch(`/api/sessions/${sessionId}/share`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ enabled }),
+      body: JSON.stringify({ enabled, mode: modeOverride ?? mode }),
     });
     if (res.ok) {
       const data = await res.json();
@@ -26,6 +37,22 @@ export function ShareDialog({ sessionId, initialToken }: { sessionId: string; in
     }
     setBusy(false);
   };
+
+  // A link already exists — changing the mode must re-POST so the switch
+  // (e.g. summary -> review) actually persists on the existing token. The
+  // mounted ref skips the effect's initial run on mount (when a link already
+  // exists, `mode` hasn't "changed", it was just initialized) so this only
+  // fires on a genuine user-driven mode switch, never on first render.
+  const mounted = useRef(false);
+  useEffect(() => {
+    if (!mounted.current) {
+      mounted.current = true;
+      return;
+    }
+    if (!token) return;
+    toggle(true, mode);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode]);
 
   const copy = async () => {
     if (!url) return;
@@ -54,9 +81,32 @@ export function ShareDialog({ sessionId, initialToken }: { sessionId: string; in
             onClick={(e) => e.stopPropagation()}
           >
             <h3 className="text-lg font-semibold mb-2">Share this session</h3>
-            <p className="text-xs text-gray-400 mb-5">
-              Creates a public link showing the score, feedback, and actions to take. The transcript and recording are not included.
-            </p>
+
+            <div className="mb-5">
+              <div className="flex gap-2 mb-3">
+                {([
+                  { value: 'summary' as const, label: 'Summary only' },
+                  { value: 'review' as const, label: 'Full review' },
+                ]).map(({ value, label }) => (
+                  <button
+                    key={value}
+                    onClick={() => setMode(value)}
+                    className={`flex-1 py-2 rounded-lg text-xs font-semibold transition-colors border ${
+                      mode === value
+                        ? 'bg-blue-500/20 text-blue-300 border-blue-500/40'
+                        : 'bg-transparent text-gray-500 border-white/10 hover:text-gray-300'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <p className="text-xs text-gray-400">
+                {mode === 'review'
+                  ? 'Anyone with the link can play the recording, read the full transcript, and leave comments on individual lines.'
+                  : 'Anyone with the link sees the score, coaching feedback, and actions to take. The recording and transcript stay private.'}
+              </p>
+            </div>
 
             {token && url ? (
               <>

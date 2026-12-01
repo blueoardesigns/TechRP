@@ -12,6 +12,11 @@ import {
   type ScenarioConfig,
   type Persona,
 } from '@/lib/personas';
+import {
+  type ContactMode,
+  getContactModeOptions,
+  getContactModeModifier,
+} from '@/lib/contact-mode';
 import { useAuth } from '@/components/auth-provider';
 
 // DB persona shape (snake_case from API) mapped to Persona (camelCase)
@@ -249,6 +254,9 @@ export default function TrainingPage() {
   const [paymentType, setPaymentType] = useState<PaymentType>('random');
   const paymentTypeRef = useRef<PaymentType>('random');
 
+  const [contactMode, setContactMode] = useState<ContactMode>('phone');
+  const contactModeRef = useRef<ContactMode>('phone');
+
   const vapiRef = useRef<Vapi | null>(null);
   const callStartTimeRef = useRef<Date | null>(null);
   const messagesRef = useRef<Message[]>([]);
@@ -368,6 +376,9 @@ export default function TrainingPage() {
   // Keep payment type ref in sync
   useEffect(() => { paymentTypeRef.current = paymentType; }, [paymentType]);
 
+  // Keep contact mode ref in sync
+  useEffect(() => { contactModeRef.current = contactMode; }, [contactMode]);
+
   // Keep user ref in sync so call-end handler always has the current user
   useEffect(() => { userRef.current = user; }, [user]);
 
@@ -386,6 +397,7 @@ export default function TrainingPage() {
       const random = personas[Math.floor(Math.random() * personas.length)];
       setSelectedPersona(mapDBPersona(random));
       setPaymentType('random');
+      setContactMode('phone');
       setPhase('persona-preview');
     } catch (err) {
       console.error('Failed to load personas:', err);
@@ -460,6 +472,7 @@ export default function TrainingPage() {
       const scenarioConfig = SCENARIOS.find(s => s.type === selectedPersona.scenarioType)!;
       const systemPrompt =
         DIFFICULTY_MODIFIERS[difficultyRef.current] +
+        getContactModeModifier(contactModeRef.current, scenarioConfig.group) +
         (scenarioConfig.group === 'bizdev' ? RESTORATION_BD_CONTEXT : '') +
         getBusyModifier(selectedPersona.personalityType, scenarioConfig.group) +
         RAPPORT_BEHAVIOR +
@@ -470,13 +483,20 @@ export default function TrainingPage() {
         TIMING_INSTRUCTIONS +
         getInterruptInstructions(selectedPersona.personalityType);
 
+      // Phone keeps the persona's hand-written opener. The in-person modes drop it:
+      // the seeds are phone-flavored ("gave me your number"), so the persona opens
+      // from the [OPENING] rule in the contact-mode modifier instead.
+      const openingOverrides = contactModeRef.current === 'phone'
+        ? { firstMessage: selectedPersona.firstMessage }
+        : { firstMessageMode: 'assistant-speaks-first-with-model-generated-message' as const };
+
       const sharedOverrides = {
         // Vapi defaults to uncompressed wav;l16 (~2 MB/min). mp3 is roughly
         // half the size at speech quality, and these recordings live in our own
         // R2 bucket now, so the saving is ours.
         artifactPlan: { recordingFormat: 'mp3' as const },
         voice: { provider: '11labs', voiceId, model: 'eleven_flash_v2_5', speed: 1.07 },
-        firstMessage: selectedPersona.firstMessage,
+        ...openingOverrides,
         maxDurationSeconds: 600,
         stopSpeakingPlan: {
           numWords: 0,         // use VAD (voice activity detection) instead of word count
@@ -579,6 +599,7 @@ export default function TrainingPage() {
         personaId: persona?.id ?? null,
         personaName: persona?.name ?? null,
         personaScenarioType: persona?.scenarioType ?? null,
+        contactMode: contactModeRef.current,
       });
 
       sessionIdRef.current = session.id;
@@ -587,7 +608,7 @@ export default function TrainingPage() {
       if (messagesToSave.length > 0) {
         setSaveStatus('assessing');
         try {
-          const assessment = await generateAssessment(messagesToSave, persona ?? undefined);
+          const assessment = await generateAssessment(messagesToSave, persona ?? undefined, contactModeRef.current);
           await updateSessionAssessment(session.id, JSON.stringify(assessment));
         } catch (err) { console.error('Assessment error:', err); }
       }
@@ -811,6 +832,28 @@ export default function TrainingPage() {
                         ? value === 'potential_claim' ? 'bg-blue-500/20 text-blue-400 border-blue-500/40'
                         : value === 'self_pay'         ? 'bg-amber-500/20 text-amber-400 border-amber-500/40'
                                                        : 'bg-gray-500/20 text-gray-400 border-gray-500/40'
+                        : 'bg-transparent text-gray-600 border-white/10 hover:border-white/20 hover:text-gray-400'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Contact Mode — hidden on scenarios whose channel is already fixed */}
+          {getContactModeOptions(scenario).length > 0 && (
+            <div className="mb-8">
+              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">How are you reaching them?</p>
+              <div className="flex gap-2">
+                {getContactModeOptions(scenario).map(({ value, label }) => (
+                  <button
+                    key={value}
+                    onClick={() => setContactMode(value)}
+                    className={`flex-1 py-2 rounded-xl text-sm font-medium transition-colors border ${
+                      contactMode === value
+                        ? 'bg-indigo-500/20 text-indigo-400 border-indigo-500/40'
                         : 'bg-transparent text-gray-600 border-white/10 hover:border-white/20 hover:text-gray-400'
                     }`}
                   >

@@ -7,12 +7,14 @@ import { Persona } from '../../../lib/types';
 import PersonaCard from '../../../components/PersonaCard';
 import { colors, spacing, radius } from '../../../lib/theme';
 import { getScenarioConfig, Difficulty } from '../../../lib/scenarios';
+import { type ContactMode, getContactModeOptions } from '../../../lib/contact-mode';
 
 export default function PreCallScreen() {
   const { personaId, scenarioType } = useLocalSearchParams<{ personaId: string; scenarioType: string }>();
   const [persona, setPersona] = useState<Persona | null>(null);
   const [loading, setLoading] = useState(true);
   const [difficulty, setDifficulty] = useState<Difficulty>('medium');
+  const [contactMode, setContactMode] = useState<ContactMode>('phone');
   const router = useRouter();
 
   useEffect(() => {
@@ -32,7 +34,7 @@ export default function PreCallScreen() {
     if (!persona) return;
     router.push({
       pathname: '/(tabs)/train/call',
-      params: { personaId: persona.id, difficulty },
+      params: { personaId: persona.id, difficulty, contactMode },
     });
   };
 
@@ -46,6 +48,7 @@ export default function PreCallScreen() {
   }
 
   const scenario = getScenarioConfig(persona.scenario_type);
+  const contactModeOptions = scenario ? getContactModeOptions(scenario) : [];
 
   return (
     <View style={styles.container}>
@@ -97,8 +100,32 @@ export default function PreCallScreen() {
         </View>
       </View>
 
+      {/* Contact mode */}
+      {contactModeOptions.length > 0 && (
+        <View style={styles.difficultyCard}>
+          <Text style={styles.difficultyTitle}>How are you reaching them?</Text>
+          <View style={styles.difficultyRow}>
+            {contactModeOptions.map(({ value, label }) => (
+              <TouchableOpacity
+                key={value}
+                style={[styles.difficultyPill, contactMode === value && styles.diffPillMedium]}
+                onPress={() => setContactMode(value)}
+                activeOpacity={0.7}
+              >
+                <Text style={[
+                  styles.difficultyPillText,
+                  contactMode === value && styles.difficultyPillTextActive,
+                ]}>
+                  {label}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
+      )}
+
       {/* Opening line */}
-      {!!persona.first_message && (
+      {!!persona.first_message && contactMode === 'phone' && (
         <View style={styles.openingCard}>
           <Text style={styles.openingLabel}>They'll say</Text>
           <Text style={styles.openingText}>"{persona.first_message}"</Text>
