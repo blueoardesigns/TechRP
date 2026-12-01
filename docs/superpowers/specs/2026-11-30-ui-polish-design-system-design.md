@@ -231,3 +231,15 @@ candidates for a follow-up spec.)
 1. ~~Web background~~ — resolved: `#0A0A0A` (see Tokens).
 2. ~~Web font~~ — resolved: Inter (see Decisions #4).
 3. ~~Mockups~~ — resolved: built and approved (link above).
+
+## Implementation notes (2026-11-30)
+
+- Web tokens live in `@theme` in `web/app/globals.css` (Tailwind v4), and the existing
+  `gray`/`slate`/`blue`/`indigo`/`sky` ramps are remapped there. Existing classes now pick up the
+  shared colours, so the success criterion that greps for raw grey/blue classes no longer
+  applies. New code uses semantic tokens (`bg-surface`, `text-muted`, `bg-accent`, …).
+- `components/skeleton.tsx` stays where it is (it already uses the remapped palette).
+- Not done in this pass: adding `PageHeader` to every page; restyling web training's
+  scenario-select and options screens beyond the palette change; the remaining-minutes line
+  on mobile call options (mobile has no client for `/api/calls/check-minutes`);
+  "Show in transcript" links (assessments carry no line references).

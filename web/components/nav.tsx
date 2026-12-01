@@ -62,7 +62,7 @@ function LogoMark({ size = 28 }: { size?: number }) {
       <path d="M10 16h7l4 6" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" opacity="0.7" />
       <defs>
         <linearGradient id="navGrad" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#3B82F6" /><stop offset="1" stopColor="#6366F1" />
+          <stop stopColor="#0EA5E9" /><stop offset="1" stopColor="#38BDF8" />
         </linearGradient>
       </defs>
     </svg>

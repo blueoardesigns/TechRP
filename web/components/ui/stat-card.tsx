@@ -17,7 +17,7 @@ const COLOR_MAP = {
 
 export function StatCard({ label, value, trend, color = 'default' }: StatCardProps) {
   return (
-    <div className="bg-[#0f172a] border border-white/[0.08] rounded-xl px-5 py-4">
+    <div className="bg-surface border border-line rounded-xl px-5 py-4">
       <p className="text-[11px] font-medium text-slate-500 uppercase tracking-widest mb-1">{label}</p>
       <p className={`text-2xl font-bold ${COLOR_MAP[color]}`}>{value}</p>
       {trend && <p className="text-xs text-slate-500 mt-1">{trend}</p>}

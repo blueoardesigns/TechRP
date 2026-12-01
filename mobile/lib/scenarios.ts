@@ -23,6 +23,8 @@ export const SCENARIOS: ScenarioConfig[] = [
     description: 'A homeowner found you on Google and is calling for help with water damage.',
     icon: '📞',
     techRole: 'Technician',
+    iconName: 'call-outline',
+    goal: 'Book an on-site inspection',
   },
   {
     type: 'homeowner_facetime',
@@ -32,6 +34,8 @@ export const SCENARIOS: ScenarioConfig[] = [
     description: 'You knocked on their door. They have water damage and you are there to help.',
     icon: '🚪',
     techRole: 'Technician',
+    iconName: 'home-outline',
+    goal: 'Get permission to start drying today',
   },
   {
     type: 'plumber_lead',
@@ -41,6 +45,9 @@ export const SCENARIOS: ScenarioConfig[] = [
     description: "A plumber sent this homeowner your way. You're calling or visiting to convert the referral.",
     icon: '🔧',
     techRole: 'Technician',
+    iconName: 'construct-outline',
+    goal: 'Book an on-site inspection',
+    goalInPerson: 'Sign the work authorization',
   },
   // BizDev — Cold Calls
   {
@@ -51,6 +58,9 @@ export const SCENARIOS: ScenarioConfig[] = [
     description: 'Outbound call to a residential property manager to pitch restoration services.',
     icon: '🏠',
     techRole: 'Business Development Rep',
+    iconName: 'key-outline',
+    goal: 'Get on their approved vendor list',
+    goalInPerson: 'Leave with a follow-up meeting booked',
   },
   {
     type: 'commercial_property_manager',
@@ -60,6 +70,9 @@ export const SCENARIOS: ScenarioConfig[] = [
     description: 'Outbound call to a commercial property manager to pitch restoration services.',
     icon: '🏢',
     techRole: 'Business Development Rep',
+    iconName: 'business-outline',
+    goal: 'Get on their approved vendor list',
+    goalInPerson: 'Leave with a follow-up meeting booked',
   },
   {
     type: 'insurance_broker',
@@ -69,6 +82,9 @@ export const SCENARIOS: ScenarioConfig[] = [
     description: 'Outbound call to an insurance broker or agent to build a referral relationship.',
     icon: '📋',
     techRole: 'Business Development Rep',
+    iconName: 'shield-checkmark-outline',
+    goal: 'Earn a first referral',
+    goalInPerson: 'Leave with a follow-up meeting booked',
   },
   {
     type: 'plumber_bd',
@@ -78,6 +94,9 @@ export const SCENARIOS: ScenarioConfig[] = [
     description: 'Outbound call to a plumbing company owner to pitch a referral partnership.',
     icon: '🪠',
     techRole: 'Business Development Rep',
+    iconName: 'build-outline',
+    goal: 'Set up a two-way referral partnership',
+    goalInPerson: 'Leave with a referral agreement',
   },
   // BizDev — Discovery Meetings
   {
@@ -88,6 +107,8 @@ export const SCENARIOS: ScenarioConfig[] = [
     description: 'Scheduled discovery meeting — uncover needs, vendor gaps, and referral volume.',
     icon: '🏠',
     techRole: 'Business Development Rep',
+    iconName: 'key-outline',
+    goal: 'Learn how they choose and pay vendors',
   },
   {
     type: 'commercial_pm_discovery',
@@ -97,6 +118,8 @@ export const SCENARIOS: ScenarioConfig[] = [
     description: 'Scheduled discovery meeting — learn their portfolio and decision process.',
     icon: '🏢',
     techRole: 'Business Development Rep',
+    iconName: 'business-outline',
+    goal: 'Map the decision makers and budget',
   },
   {
     type: 'insurance_broker_discovery',
@@ -106,6 +129,8 @@ export const SCENARIOS: ScenarioConfig[] = [
     description: 'Scheduled discovery meeting — uncover their book, referral process, and vendor satisfaction.',
     icon: '📋',
     techRole: 'Business Development Rep',
+    iconName: 'shield-checkmark-outline',
+    goal: 'Understand how they refer clients',
   },
   {
     type: 'plumber_bd_discovery',
@@ -115,6 +140,8 @@ export const SCENARIOS: ScenarioConfig[] = [
     description: 'Scheduled discovery meeting with a plumbing company.',
     icon: '🪠',
     techRole: 'Business Development Rep',
+    iconName: 'build-outline',
+    goal: 'Find out how they hand off water jobs',
   },
 ];
 

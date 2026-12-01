@@ -13,7 +13,6 @@ import { contactModeLabel, isContactMode } from '@/lib/contact-mode';
 import { SCENARIOS } from '@/lib/personas';
 import { AppShell } from '@/components/app-shell';
 import { SectionCard } from '@/components/ui/section-card';
-import { ScoreBadge } from '@/components/ui/score-badge';
 
 async function getSession(id: string) {
   try {
@@ -122,212 +121,190 @@ export default async function SessionDetailPage({ params, searchParams }: { para
       : '← Sessions';
 
   const displayScore = assessment ? getDisplayScore(assessment).score : 0;
+  const band = displayScore >= 80
+    ? { label: 'Strong call', color: '#30D158' }
+    : displayScore >= 60
+      ? { label: 'Solid, with gaps', color: '#FFD60A' }
+      : { label: 'Needs work', color: '#FF453A' };
+  const takeaways = assessment
+    ? [
+        ...(assessment.strengths ?? []).slice(0, 1).map((t: string) => ({ kind: 'Keep doing', color: 'text-score-green', text: t })),
+        ...(assessment.improvements ?? []).slice(0, 2).map((t: string) => ({ kind: 'Work on', color: 'text-score-yellow', text: t })),
+      ]
+    : [];
+  const meta = [
+    scenarioConfig?.label ?? scenarioType?.replace(/_/g, ' '),
+    scenarioConfig && isContactMode((session as any).contact_mode)
+      ? contactModeLabel((session as any).contact_mode, scenarioConfig)
+      : null,
+    formatDateTime(session.started_at),
+    formatDuration(session.started_at, session.ended_at),
+  ].filter(Boolean).join(' · ');
 
   return (
     <AppShell>
       {/* Trained-by banner — only visible to managers viewing someone else's session */}
       {sessionUser && (
-        <div className="px-6 py-2.5 bg-slate-800/60 border-b border-white/[0.06] flex items-center gap-3">
+        <div className="px-6 py-2.5 bg-surface border-b border-line flex items-center gap-3">
           <div className="w-7 h-7 rounded-full bg-violet-500/20 border border-violet-500/30 flex items-center justify-center shrink-0">
             <span className="text-[10px] font-bold text-violet-400">
               {(sessionUser.full_name || sessionUser.email || '?')[0].toUpperCase()}
             </span>
           </div>
           <div>
-            <span className="text-xs text-slate-400">Trained by </span>
+            <span className="text-xs text-muted">Trained by </span>
             <span className="text-xs font-semibold text-white">{sessionUser.full_name || sessionUser.email}</span>
             {sessionUser.full_name && (
-              <span className="text-xs text-slate-500 ml-1.5">{sessionUser.email}</span>
+              <span className="text-xs text-muted ml-1.5">{sessionUser.email}</span>
             )}
-            <span className="ml-2 px-1.5 py-0.5 rounded text-[9px] font-medium bg-slate-700 text-slate-400 uppercase tracking-wide">
+            <span className="ml-2 px-1.5 py-0.5 rounded text-[9px] font-medium bg-surface-high text-muted uppercase tracking-wide">
               {sessionUser.app_role.replace('_', ' ')}
             </span>
           </div>
         </div>
       )}
-      {/* Back nav + title */}
-      <div className="px-6 pt-6 pb-4 border-b border-white/[0.06]">
-        <Link href={backHref} className="text-xs text-slate-500 hover:text-white transition-colors">
-          {backLabel}
-        </Link>
-        <h1 className="text-xl font-bold text-white mt-2">
-          {personaName ?? 'Session'}
-          {scenarioType && (
-            <span className="ml-2 text-sm font-normal text-slate-500">— {scenarioType.replace(/_/g, ' ')}</span>
+
+      <div className="mx-auto max-w-[1240px] px-6 pt-7 pb-12">
+        {/* Header */}
+        <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
+          <div className="min-w-0">
+            <Link href={backHref} className="text-[13px] text-muted hover:text-white transition-colors">
+              {backLabel}
+            </Link>
+            <h1 className="mt-2 text-[28px] font-bold tracking-tight text-white">
+              {personaName ? `Call with ${personaName}` : 'Session'}
+            </h1>
+            <p className="mt-1 text-[13px] text-muted">{meta}</p>
+          </div>
+          {isOwner && (
+            <ShareDialog
+              sessionId={params.id}
+              initialToken={(session as any).share_token ?? null}
+              initialMode={(session as any).share_mode === 'review' ? 'review' : 'summary'}
+            />
           )}
-        </h1>
-      </div>
-
-      <div className="px-6 py-6 grid grid-cols-1 lg:grid-cols-[3fr_1.5fr] gap-6">
-
-        {/* LEFT COLUMN */}
-        <div className="space-y-6">
-
-          {/* Assessment card */}
-          {assessment && (
-            <SectionCard title="Assessment">
-              {/* Score ring + summary */}
-              <div className="flex items-center gap-4 mb-5">
-                <div className="relative w-14 h-14 shrink-0">
-                  <svg viewBox="0 0 56 56" className="w-14 h-14 -rotate-90">
-                    <circle cx="28" cy="28" r="22" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="5" />
-                    <circle
-                      cx="28" cy="28" r="22" fill="none"
-                      stroke={displayScore >= 80 ? '#34d399' : displayScore >= 60 ? '#f59e0b' : '#f87171'}
-                      strokeWidth="5"
-                      strokeDasharray={`${(displayScore / 100) * 138} 138`}
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                  <span className="absolute inset-0 flex items-center justify-center text-sm font-bold text-white">
-                    {displayScore}
-                  </span>
-                </div>
-                <div>
-                  <p className="font-bold text-white">Score: {displayScore}/100</p>
-                  <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">{assessment.summary}</p>
-                </div>
-              </div>
-
-              {/* Strengths */}
-              {assessment.strengths?.length > 0 && (
-                <div className="mb-4">
-                  <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-widest mb-2">Strengths</p>
-                  <ul className="space-y-1.5">
-                    {assessment.strengths.map((s: string, i: number) => (
-                      <li key={i} className="flex items-start gap-2 text-sm text-slate-300">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 mt-1.5 shrink-0" />
-                        {s}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {/* Improvements */}
-              {assessment.improvements?.length > 0 && (
-                <div className="mb-4">
-                  <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-widest mb-2">Improvements</p>
-                  <ul className="space-y-1.5">
-                    {assessment.improvements.map((s: string, i: number) => (
-                      <li key={i} className="flex items-start gap-2 text-sm text-slate-300">
-                        <span className="w-1.5 h-1.5 rounded-full bg-amber-400 mt-1.5 shrink-0" />
-                        {s}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {/* Actions to take */}
-              {assessment.actions_to_take && assessment.actions_to_take.length > 0 && (
-                <ActionsWithPlayback
-                  actions={assessment.actions_to_take}
-                  personaName={personaName}
-                  sessionId={params.id}
-                  vapiCallId={(session as any).vapi_call_id ?? null}
-                  recordingUrl={(session as any).recording_url ?? null}
-                />
-              )}
-            </SectionCard>
-          )}
-
-          {/* Transcript */}
-          <SectionCard title={`Transcript${messages.length > 0 ? ` · ${messages.length} messages` : ''}`}>
-            {messages.length === 0 ? (
-              <p className="text-center py-8 text-slate-600 text-sm">No transcript available.</p>
-            ) : (
-              <SessionReview
-                transcript={session.transcript}
-                startedAt={session.started_at}
-                personaName={personaName}
-                hasRecording={false}
-                commentsEndpoint={
-                  isOwner && (session as any).share_mode === 'review' && (session as any).share_token
-                    ? `/api/share/${(session as any).share_token}/comments`
-                    : undefined
-                }
-                canModerate={isOwner}
-              />
-            )}
-          </SectionCard>
         </div>
 
-        {/* RIGHT COLUMN */}
-        <div className="space-y-4">
+        <div className="flex flex-wrap items-start gap-6">
+          {/* LEFT COLUMN */}
+          <div className="flex-[999_1_560px] min-w-0 space-y-5">
+            {assessment ? (
+              <>
+                {/* Hero */}
+                <section className="animate-rise flex flex-wrap items-center gap-7 rounded-2xl border border-line bg-surface p-6">
+                  <div
+                    className="flex h-[132px] w-[132px] shrink-0 items-center justify-center rounded-full"
+                    style={{ background: `conic-gradient(${band.color} ${displayScore * 3.6}deg, #242426 0)` }}
+                    role="img"
+                    aria-label={`Score ${displayScore} out of 100`}
+                  >
+                    <div className="flex h-[114px] w-[114px] flex-col items-center justify-center rounded-full bg-surface">
+                      <span className="text-[44px] font-bold leading-none tracking-tight" style={{ color: band.color }}>{displayScore}</span>
+                      <span className="mt-1 text-xs text-muted">out of 100</span>
+                    </div>
+                  </div>
+                  <div className="flex-[1_1_280px] space-y-2">
+                    <h2 className="text-xl font-semibold text-white">{band.label}</h2>
+                    <p className="text-[15px] leading-6 text-gray-300">{assessment.summary}</p>
+                    {playbook && (
+                      <Link href="/playbooks" className="inline-block mt-1 rounded-full bg-surface-alt px-3 py-1 text-xs font-semibold text-gray-300 hover:text-white">
+                        Playbook: {playbook.name}
+                      </Link>
+                    )}
+                  </div>
+                </section>
 
-          {/* Metadata card */}
-          <SectionCard>
-            <div className="space-y-3">
-              {personaName && (
-                <div className="flex items-center justify-between">
-                  <span className="text-xs text-slate-500">Persona</span>
-                  <span className="text-sm text-white font-medium">{personaName}</span>
-                </div>
-              )}
-              {scenarioType && (
-                <div className="flex items-start justify-between gap-2">
-                  <span className="text-xs text-slate-500 shrink-0">Scenario</span>
-                  <span className="text-xs text-slate-300 text-right">{scenarioType.replace(/_/g, ' ')}</span>
-                </div>
-              )}
-              {scenarioConfig && isContactMode((session as any).contact_mode) && (
-                <div className="flex items-center justify-between">
-                  <span className="text-xs text-slate-500">Contact</span>
-                  <span className="text-xs text-slate-300">
-                    {contactModeLabel((session as any).contact_mode, scenarioConfig)}
-                  </span>
-                </div>
-              )}
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-slate-500">Date</span>
-                <span className="text-xs text-slate-400">{formatDateTime(session.started_at)}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-slate-500">Duration</span>
-                <span className="text-xs font-mono text-slate-400">{formatDuration(session.started_at, session.ended_at)}</span>
-              </div>
-              {displayScore > 0 && (
-                <div className="flex items-center justify-between pt-1">
-                  <span className="text-xs text-slate-500">Score</span>
-                  <ScoreBadge score={displayScore} size="md" />
-                </div>
-              )}
-              {isOwner && (
-                <div className="pt-2 border-t border-white/[0.06]">
-                  <ShareDialog
-                    sessionId={params.id}
-                    initialToken={(session as any).share_token ?? null}
-                    initialMode={(session as any).share_mode === 'review' ? 'review' : 'summary'}
-                  />
-                </div>
-              )}
-            </div>
-          </SectionCard>
+                {/* Top takeaways */}
+                {takeaways.length > 0 && (
+                  <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(200px,1fr))]">
+                    {takeaways.map((t, i) => (
+                      <div key={i} className="animate-rise rounded-2xl border border-line bg-surface p-[18px]" style={{ animationDelay: `${0.1 + i * 0.1}s` }}>
+                        <p className={`text-[11px] font-semibold uppercase tracking-[0.08em] ${t.color}`}>{t.kind}</p>
+                        <p className="mt-2 text-sm leading-[21px] text-gray-100">{t.text}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
 
-          {/* Playbook card */}
-          {playbook && (
-            <SectionCard title="Playbook">
-              <p className="text-sm text-white font-medium">{playbook.name}</p>
-              <Link href="/playbooks" className="text-xs text-sky-400 hover:text-sky-300 transition-colors mt-1 block">
-                View playbooks →
-              </Link>
+                {/* Improvements */}
+                {assessment.improvements?.length > 0 && (
+                  <section className="rounded-2xl border border-line bg-surface py-2">
+                    <h3 className="px-5 pt-3.5 pb-1.5 text-base font-semibold text-white">Areas to improve</h3>
+                    {assessment.improvements.map((s: string, i: number) => (
+                      <p key={i} className="border-t border-line px-5 py-3 text-sm leading-[21px] text-gray-100">{s}</p>
+                    ))}
+                  </section>
+                )}
+
+                {/* Strengths */}
+                {assessment.strengths?.length > 0 && (
+                  <section className="rounded-2xl border border-line bg-surface py-2">
+                    <h3 className="px-5 pt-3.5 pb-1.5 text-base font-semibold text-white">Strengths</h3>
+                    {assessment.strengths.map((s: string, i: number) => (
+                      <p key={i} className="border-t border-line px-5 py-3 text-sm leading-[21px] text-gray-100">{s}</p>
+                    ))}
+                  </section>
+                )}
+
+                {/* Actions to take */}
+                {assessment.actions_to_take && assessment.actions_to_take.length > 0 && (
+                  <SectionCard title="Actions to take">
+                    <ActionsWithPlayback
+                      actions={assessment.actions_to_take}
+                      personaName={personaName}
+                      sessionId={params.id}
+                      vapiCallId={(session as any).vapi_call_id ?? null}
+                      recordingUrl={(session as any).recording_url ?? null}
+                    />
+                  </SectionCard>
+                )}
+              </>
+            ) : (
+              <SectionCard>
+                <p className="py-6 text-center text-sm text-muted">This call hasn&apos;t been scored yet.</p>
+              </SectionCard>
+            )}
+
+            <SectionCard title="Recording">
+              <RecordingPlayer
+                sessionId={params.id}
+                vapiCallId={(session as any).vapi_call_id ?? null}
+                initialUrl={(session as any).recording_url ?? null}
+              />
             </SectionCard>
-          )}
 
-          {/* Recording */}
-          <SectionCard title="Recording">
-            <RecordingPlayer
-              sessionId={params.id}
-              vapiCallId={(session as any).vapi_call_id ?? null}
-              initialUrl={(session as any).recording_url ?? null}
-            />
-          </SectionCard>
+            <SectionCard title="Coach Notes">
+              <CoachNotes sessionId={params.id} />
+            </SectionCard>
+          </div>
 
-          {/* Coach notes */}
-          <SectionCard title="Coach Notes">
-            <CoachNotes sessionId={params.id} />
-          </SectionCard>
+          {/* RIGHT COLUMN — sticky transcript */}
+          <aside className="flex-[1_1_380px] min-w-0 lg:sticky lg:top-6">
+            <section className="flex flex-col rounded-2xl border border-line bg-surface">
+              <div className="flex items-center justify-between border-b border-line px-5 py-4">
+                <h3 className="text-base font-semibold text-white">Transcript</h3>
+                {messages.length > 0 && <span className="text-xs text-muted">{messages.length} messages</span>}
+              </div>
+              <div className="max-h-[calc(100vh-140px)] overflow-y-auto p-4">
+                {messages.length === 0 ? (
+                  <p className="py-8 text-center text-sm text-muted">No transcript available.</p>
+                ) : (
+                  <SessionReview
+                    transcript={session.transcript}
+                    startedAt={session.started_at}
+                    personaName={personaName}
+                    hasRecording={false}
+                    commentsEndpoint={
+                      isOwner && (session as any).share_mode === 'review' && (session as any).share_token
+                        ? `/api/share/${(session as any).share_token}/comments`
+                        : undefined
+                    }
+                    canModerate={isOwner}
+                  />
+                )}
+              </div>
+            </section>
+          </aside>
         </div>
       </div>
     </AppShell>

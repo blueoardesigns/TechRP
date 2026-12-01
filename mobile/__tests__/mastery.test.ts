@@ -19,6 +19,7 @@ describe('computeMastery', () => {
       tier: 'bronze',
       nextTier: 'silver',
       progress: { have: 0, need: 2 },
+      best: 72,
     });
     expect(m.counts).toEqual({ gold: 0, silver: 0, bronze: 1 });
   });
@@ -32,7 +33,7 @@ describe('computeMastery', () => {
 
   it('three sessions ≥85 earn gold with no next tier', () => {
     const m = computeMastery([s('a', 85), s('a', 90), s('a', 99)]);
-    expect(m.byScenario.a).toEqual({ tier: 'gold', nextTier: null, progress: null });
+    expect(m.byScenario.a).toEqual({ tier: 'gold', nextTier: null, progress: null, best: 99 });
     expect(m.counts.gold).toBe(1);
   });
 
@@ -43,12 +44,18 @@ describe('computeMastery', () => {
     expect(m.byScenario.a.progress).toEqual({ have: 1, need: 2 }); // the 90 counts toward silver
   });
 
+  it('best is the highest score, so the picker shows the rep their personal record', () => {
+    const m = computeMastery([s('a', 61), s('a', 88), s('a', 74)]);
+    expect(m.byScenario.a.best).toBe(88);
+  });
+
   it('sessions below 70 earn nothing', () => {
     const m = computeMastery([s('a', 65), s('a', 50)]);
     expect(m.byScenario.a).toEqual({
       tier: null,
       nextTier: 'bronze',
       progress: { have: 0, need: 1 },
+      best: 65,
     });
     expect(m.counts).toEqual({ gold: 0, silver: 0, bronze: 0 });
   });

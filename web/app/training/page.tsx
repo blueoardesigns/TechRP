@@ -255,6 +255,8 @@ export default function TrainingPage() {
   const paymentTypeRef = useRef<PaymentType>('random');
 
   const [contactMode, setContactMode] = useState<ContactMode>('phone');
+  const [assistantSpeaking, setAssistantSpeaking] = useState(false);
+  const [callSeconds, setCallSeconds] = useState(0);
   const contactModeRef = useRef<ContactMode>('phone');
 
   const vapiRef = useRef<Vapi | null>(null);
@@ -346,7 +348,12 @@ export default function TrainingPage() {
       }
     };
 
+    const handleSpeechStart = () => setAssistantSpeaking(true);
+    const handleSpeechEnd = () => setAssistantSpeaking(false);
+
     vapiInstance.on('error', handleError);
+    vapiInstance.on('speech-start', handleSpeechStart);
+    vapiInstance.on('speech-end', handleSpeechEnd);
     vapiInstance.on('call-start', handleCallStart);
     vapiInstance.on('call-end', handleCallEnd);
     vapiInstance.on('message', handleMessage);
@@ -356,11 +363,21 @@ export default function TrainingPage() {
       // Remove named handlers so StrictMode re-mount doesn't stack duplicate listeners.
       // Do NOT stop() the singleton here — it persists for the page's lifetime.
       vapiInstance.off('error', handleError);
+      vapiInstance.off('speech-start', handleSpeechStart);
+      vapiInstance.off('speech-end', handleSpeechEnd);
       vapiInstance.off('call-start', handleCallStart);
       vapiInstance.off('call-end', handleCallEnd);
       vapiInstance.off('message', handleMessage);
     };
   }, []);
+
+  // Call timer — runs only while connected; resets when a new call starts connecting.
+  useEffect(() => {
+    if (callStatus === 'connecting') setCallSeconds(0);
+    if (callStatus !== 'connected') { setAssistantSpeaking(false); return; }
+    const t = setInterval(() => setCallSeconds((n) => n + 1), 1000);
+    return () => clearInterval(t);
+  }, [callStatus]);
 
   // Auto-scroll transcript
   useEffect(() => {
@@ -970,6 +987,44 @@ export default function TrainingPage() {
             </div>
           </div>
         </header>
+
+        {/* Call stage: avatar, waveform, timer */}
+        <div className="shrink-0 border-b border-line">
+          <div className="max-w-3xl mx-auto px-8 py-8 flex flex-col items-center gap-4">
+            <div className={`rounded-full transition-shadow duration-300 ${
+              isConnected && assistantSpeaking ? 'shadow-[0_0_0_6px_rgba(14,165,233,0.35),0_0_0_16px_rgba(14,165,233,0.12)]' : ''
+            }`}>
+              <div className={`w-24 h-24 rounded-full bg-sky-900/40 border border-accent/35 flex items-center justify-center text-3xl font-semibold text-accent-light ${
+                isConnecting ? 'animate-breathe' : ''
+              }`}>
+                {selectedPersona.name.split(' ').map((w) => w[0]).slice(0, 2).join('')}
+              </div>
+            </div>
+            <div className="h-14 flex items-center gap-1.5" aria-hidden>
+              {[18, 34, 52, 40, 56, 30, 20].map((h, i) => (
+                <span
+                  key={i}
+                  className={`w-1.5 h-1.5 rounded-full transition-colors ${
+                    isConnected && assistantSpeaking ? 'bg-accent animate-wave' : isConnected ? 'bg-dim' : 'bg-surface-alt'
+                  }`}
+                  style={{ '--bar-h': `${h}px`, animationDelay: `${i * 0.11}s` } as React.CSSProperties}
+                />
+              ))}
+            </div>
+            <p className={`text-sm font-semibold ${isConnected && assistantSpeaking ? 'text-accent-light' : 'text-muted'}`}>
+              {isConnecting
+                ? `Calling ${selectedPersona.name}…`
+                : isConnected
+                  ? (assistantSpeaking ? `${selectedPersona.name} is speaking` : 'Your turn')
+                  : 'Call ended. Your call is being scored.'}
+            </p>
+            {(isConnected || callSeconds > 0) && (
+              <span className="text-xs text-muted tabular-nums">
+                {String(Math.floor(callSeconds / 60)).padStart(2, '0')}:{String(callSeconds % 60).padStart(2, '0')}
+              </span>
+            )}
+          </div>
+        </div>
 
         {/* Transcript */}
         <div className="flex-1 overflow-y-auto">

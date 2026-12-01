@@ -7,6 +7,7 @@ import { RichTextEditor } from '@/components/ui/rich-text-editor';
 import ReactMarkdown from 'react-markdown';
 import { marked } from 'marked';
 import type { Database } from '../../../../shared/types/database';
+import { useConfirm } from '@/components/ui/dialog';
 
 type Playbook = Database['public']['Tables']['playbooks']['Row'];
 
@@ -199,6 +200,7 @@ function AIRewritePanel({ content, onAccept }: AIRewritePanelProps) {
 // ── Main page ────────────────────────────────────────────────────────────────
 
 export default function PlaybookDetailPage() {
+  const confirm = useConfirm();
   const router = useRouter();
   const params = useParams();
   const playbookId = params?.id as string;
@@ -256,7 +258,7 @@ export default function PlaybookDetailPage() {
 
   const handleDelete = async () => {
     if (!playbook) return;
-    if (!window.confirm(`Delete "${playbook.name}"? This cannot be undone.`)) return;
+    if (!(await confirm({ title: `Delete "${playbook.name}"?`, description: 'This cannot be undone.', confirmLabel: 'Delete', danger: true }))) return;
     setDeleting(true);
     const res = await fetch(`/api/playbooks/${playbook.id}`, { method: 'DELETE' });
     if (!res.ok) { setError('Failed to delete'); setDeleting(false); }
@@ -292,7 +294,7 @@ export default function PlaybookDetailPage() {
     <AppShell>
 
       {/* ── Sticky header ────────────────────────────────────────────────────── */}
-      <header className="border-b border-white/10 bg-[#020617]/90 backdrop-blur sticky top-0 z-10 shrink-0">
+      <header className="border-b border-white/10 bg-bg/90 backdrop-blur sticky top-0 z-10 shrink-0">
         <div className="max-w-5xl mx-auto px-8 h-14 flex items-center gap-4">
           <button
             onClick={() => isEditing ? handleCancel() : router.push('/playbooks')}

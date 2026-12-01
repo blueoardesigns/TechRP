@@ -75,7 +75,7 @@ function LogoMark() {
       <path d="M10 16h7l4 6" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" opacity="0.7" />
       <defs>
         <linearGradient id="shellGrad" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#0ea5e9" /><stop offset="1" stopColor="#6366f1" />
+          <stop stopColor="#0ea5e9" /><stop offset="1" stopColor="#38BDF8" />
         </linearGradient>
       </defs>
     </svg>
@@ -105,18 +105,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const initial = (user?.fullName || user?.email || '?')[0].toUpperCase();
 
   return (
-    <div className="flex min-h-screen bg-[#020617]">
+    <div className="flex min-h-screen bg-bg">
       <aside
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
         className={[
-          'shrink-0 sticky top-0 h-screen flex flex-col bg-[#020617] border-r border-white/[0.06] overflow-y-auto transition-all duration-200 z-40',
+          'shrink-0 sticky top-0 h-screen flex flex-col bg-bg border-r border-line overflow-y-auto transition-all duration-200 z-40',
           expanded ? 'w-52' : 'w-[52px]',
         ].join(' ')}
         style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}
       >
         {/* Logo */}
-        <div className="px-3 py-4 border-b border-white/[0.06] flex items-center min-h-[52px]">
+        <div className="px-3 py-4 border-b border-line flex items-center min-h-[52px]">
           <Link href="/training" className="flex items-center gap-2 min-w-0">
             <LogoMark />
             {expanded && (
@@ -165,7 +165,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </nav>
 
         {/* User footer */}
-        <div className="border-t border-white/[0.06] p-2 space-y-1">
+        <div className="border-t border-line p-2 space-y-1">
           {expanded ? (
             <>
               <Link

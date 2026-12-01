@@ -5,6 +5,8 @@ import * as React from 'react';
 import { useAuth } from '@/components/auth-provider';
 import { AppShell } from '@/components/app-shell';
 import { useRouter } from 'next/navigation';
+import { useToast } from '@/components/ui/toast';
+import { useConfirm } from '@/components/ui/dialog';
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000';
 
@@ -18,6 +20,8 @@ interface Company { id: string; name: string; invite_token: string; userCount: n
 interface CoachUser { id: string; full_name: string; email: string; app_role: string; status: string; sessionCount: number; }
 
 export default function CoachPage() {
+  const toast = useToast();
+  const confirm = useConfirm();
   const { user } = useAuth();
   const router = useRouter();
   const [instance, setInstance] = useState<CoachInstance | null>(null);
@@ -134,7 +138,7 @@ export default function CoachPage() {
   }
 
   const deactivateUser = async (userId: string) => {
-    if (!confirm('Deactivate this user?')) return;
+    if (!(await confirm({ title: 'Deactivate this user?', confirmLabel: 'Deactivate', danger: true }))) return;
     await fetch(`/api/coach/users/${userId}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -391,13 +395,13 @@ export default function CoachPage() {
                     </div>
                     <button
                       onClick={async () => {
-                        if (!confirm(`Remove connection with ${conn.companyName}? This cannot be undone.`)) return;
+                        if (!(await confirm({ title: `Remove connection with ${conn.companyName}?`, description: 'This cannot be undone.', confirmLabel: 'Remove', danger: true }))) return;
                         setRemovingConnectionId(conn.id);
                         const res = await fetch(`/api/coach/connections/${conn.id}`, { method: 'DELETE' });
                         if (res.ok) {
                           setConnections((prev) => prev.filter((c) => c.id !== conn.id));
                         } else {
-                          alert('Failed to remove connection. Please try again.');
+                          toast('Couldn\'t remove the connection. Try again.', 'error');
                         }
                         setRemovingConnectionId(null);
                       }}

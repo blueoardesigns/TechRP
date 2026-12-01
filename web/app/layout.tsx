@@ -1,7 +1,12 @@
 import type { Metadata } from 'next'
+import { Inter } from 'next/font/google'
 import * as Sentry from '@sentry/nextjs'
 import './globals.css'
 import { AuthProvider } from '@/components/auth-provider'
+import { ToastProvider } from '@/components/ui/toast'
+import { ConfirmProvider } from '@/components/ui/dialog'
+
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' })
 
 export function generateMetadata(): Metadata {
   return {
@@ -19,14 +24,14 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en">
-      <body>
-        <AuthProvider>{children}</AuthProvider>
+    <html lang="en" className={inter.variable}>
+      <body className="antialiased">
+        <AuthProvider>
+          <ToastProvider>
+            <ConfirmProvider>{children}</ConfirmProvider>
+          </ToastProvider>
+        </AuthProvider>
       </body>
     </html>
   )
 }
-
-
-
-

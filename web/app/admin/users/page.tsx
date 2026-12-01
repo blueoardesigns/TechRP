@@ -4,6 +4,7 @@ import { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
 import { AppShell } from '@/components/app-shell';
 import { SkeletonRow } from '@/components/skeleton';
+import { useToast } from '@/components/ui/toast';
 
 interface AdminUser {
   id: string;
@@ -129,6 +130,7 @@ function EditModal({ user, onClose, onSave }: EditModalProps) {
 }
 
 export default function AdminUsersPage() {
+  const toast = useToast();
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -196,7 +198,7 @@ export default function AdminUsersPage() {
       setDeleteTarget(null);
       setDeleteConfirm(false);
     } catch (e: any) {
-      alert(e.message ?? 'Delete failed');
+      toast(e.message ?? 'Delete failed', 'error');
     } finally {
       setActionLoading(false);
     }

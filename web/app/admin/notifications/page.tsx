@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '@/components/auth-provider';
 import { useRouter } from 'next/navigation';
 import { AppShell } from '@/components/app-shell';
+import { useConfirm } from '@/components/ui/dialog';
 
 interface BroadcastRow {
   id: string;
@@ -16,6 +17,7 @@ interface BroadcastRow {
 }
 
 export default function BroadcastPage() {
+  const confirm = useConfirm();
   const { user } = useAuth();
   const router = useRouter();
 
@@ -42,7 +44,7 @@ export default function BroadcastPage() {
 
   const send = async () => {
     if (!title.trim() || !body.trim()) return;
-    if (!confirm(`Send this notification to ALL approved users?`)) return;
+    if (!(await confirm({ title: 'Send to all approved users?', description: 'Every approved user gets this notification right away.', confirmLabel: 'Send' }))) return;
     setBusy(true);
     const res = await fetch('/api/admin/notifications/broadcast', {
       method: 'POST',

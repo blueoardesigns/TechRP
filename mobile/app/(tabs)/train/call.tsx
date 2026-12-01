@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  View, Text, TouchableOpacity, FlatList, StyleSheet, ActivityIndicator, SafeAreaView,
+  View, Text, TouchableOpacity, FlatList, StyleSheet, ActivityIndicator, SafeAreaView, Animated, Easing,
 } from 'react-native';
+import * as Haptics from 'expo-haptics';
+import VoiceWave from '../../../components/VoiceWave';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -26,6 +28,8 @@ export default function CallScreen() {
   const [callStatus, setCallStatus] = useState<CallStatus>('connecting');
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [startupError, setStartupError] = useState<string | null>(null);
+  const [secs, setSecs] = useState(0);
+  const breathe = useRef(new Animated.Value(1)).current;
   const listRef = useRef<FlatList>(null);
   const messagesRef = useRef<TranscriptEntry[]>([]);
   const callStartRef = useRef<Date>(new Date());
@@ -33,6 +37,24 @@ export default function CallScreen() {
   const everConnectedRef = useRef(false);
   const personaRef = useRef<Persona | null>(null);
   const router = useRouter();
+
+  // Call timer: counts only while connected.
+  useEffect(() => {
+    if (callStatus !== 'connected') return;
+    const t = setInterval(() => setSecs(n => n + 1), 1000);
+    return () => clearInterval(t);
+  }, [callStatus]);
+
+  // Avatar "breathes" while connecting so the wait feels alive.
+  useEffect(() => {
+    if (callStatus !== 'connecting' || startupError) { breathe.setValue(1); return; }
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(breathe, { toValue: 1.045, duration: 800, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+      Animated.timing(breathe, { toValue: 1, duration: 800, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [callStatus, startupError, breathe]);
 
   useEffect(() => {
     if (!personaId) return;
@@ -59,7 +81,11 @@ export default function CallScreen() {
     // Clear any stale listeners from a previous session before registering new ones.
     vapi.removeAllListeners();
 
-    vapi.on('call-start', () => { everConnectedRef.current = true; setCallStatus('connected'); });
+    vapi.on('call-start', () => {
+      everConnectedRef.current = true;
+      setCallStatus('connected');
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    });
     vapi.on('speech-start', () => setIsSpeaking(true));
     vapi.on('speech-end', () => setIsSpeaking(false));
     vapi.on('message', (msg: any) => {
@@ -116,6 +142,7 @@ export default function CallScreen() {
   };
 
   const handleEndCall = async () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     setCallStatus('ending');
     getVapi().stop();
   };
@@ -131,6 +158,10 @@ export default function CallScreen() {
   };
 
   const handleCallEnd = async () => {
+    setCallStatus('ending');
+    if (everConnectedRef.current) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    }
     // Guard: if there's no transcript, there's nothing to grade. This covers both
     // "call never connected" AND "call connected but ended before any final
     // transcript was captured" (which previously saved an empty session and then
@@ -255,17 +286,27 @@ export default function CallScreen() {
         <View style={styles.header}>
           {/* Avatar + status */}
           <View style={styles.avatarSection}>
-            <View style={[
+            <View style={styles.timerPill}>
+              {callStatus === 'connected' && <View style={[styles.liveDot, styles.liveDotActive]} />}
+              <Text style={styles.timerText}>
+                {callStatus === 'connecting'
+                  ? 'Calling…'
+                  : `${callStatus === 'ending' ? 'Call ended' : 'Live'} · ${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`}
+              </Text>
+            </View>
+            <Animated.View style={[
               styles.avatarRing,
               callStatus === 'connected' && isSpeaking && styles.avatarRingActive,
+              { transform: [{ scale: breathe }] },
             ]}>
               <View style={styles.avatar}>
                 <Text style={styles.avatarText}>{personaInitials}</Text>
               </View>
-            </View>
+            </Animated.View>
             <Text style={styles.personaName} numberOfLines={1}>
               {persona?.name ?? 'Connecting…'}
             </Text>
+            <VoiceWave active={callStatus === 'connected' && isSpeaking} idle={callStatus === 'connected'} />
             <View style={styles.statusRow}>
               {callStatus === 'connecting' && !startupError && (
                 <>
@@ -280,8 +321,7 @@ export default function CallScreen() {
               )}
               {callStatus === 'connected' && (
                 <>
-                  <View style={[styles.liveDot, isSpeaking && styles.liveDotActive]} />
-                  <Text style={styles.statusText}>
+                  <Text style={[styles.statusText, isSpeaking && styles.statusTextActive]}>
                     {isSpeaking ? `${speakerLabel} is speaking` : 'Your turn'}
                   </Text>
                 </>
@@ -392,11 +432,11 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: colors.surfaceHigh,
+    backgroundColor: '#0D2A3A',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { fontSize: 28, fontWeight: '700', color: colors.text },
+  avatarText: { fontSize: 28, fontWeight: '600', color: colors.accentLight },
   personaName: {
     fontSize: 20,
     fontWeight: '700',
@@ -405,6 +445,13 @@ const styles = StyleSheet.create({
   },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   statusText: { color: colors.textMuted, fontSize: 13 },
+  statusTextActive: { color: colors.accentLight, fontWeight: '600' },
+  timerPill: {
+    flexDirection: 'row', alignItems: 'center', gap: 8, height: 32, paddingHorizontal: 14,
+    borderRadius: 999, backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border,
+    marginBottom: spacing.md,
+  },
+  timerText: { color: colors.text, fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'] },
   liveDot: {
     width: 8, height: 8, borderRadius: 4,
     backgroundColor: colors.textDim,

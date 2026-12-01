@@ -7,6 +7,7 @@ interface Props {
   rippleColor?: string;
   rippleBorderless?: boolean;
   disabled?: boolean;
+  accessibilityLabel?: string;
   children: React.ReactNode;
 }
 
@@ -17,12 +18,15 @@ export function Touchable({
   rippleColor = colors.accentGlow,
   rippleBorderless = false,
   disabled,
+  accessibilityLabel,
   children,
 }: Props) {
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       android_ripple={
         Platform.OS === 'android'
           ? { color: rippleColor, borderless: rippleBorderless }

@@ -5,6 +5,8 @@ import { useAuth } from '@/components/auth-provider';
 import { AppShell } from '@/components/app-shell';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { useToast } from '@/components/ui/toast';
+import { useConfirm } from '@/components/ui/dialog';
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000';
 
@@ -119,6 +121,8 @@ function SortTh({ label, col, sort, onSort }: {
 }
 
 export default function TeamPage() {
+  const toast = useToast();
+  const confirm = useConfirm();
   const { user } = useAuth();
   const router = useRouter();
   const [tab, setTab] = useState<Tab>('employees');
@@ -204,7 +208,7 @@ export default function TeamPage() {
     });
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
-      alert(data.error ?? 'Failed to update status');
+      toast(data.error ?? 'Failed to update status', 'error');
       setTogglingId(null);
       return;
     }
@@ -219,7 +223,7 @@ export default function TeamPage() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ scenario_access: modulesDraft }),
     });
-    if (!res.ok) { const d = await res.json().catch(() => ({})); alert(d.error ?? 'Failed to save'); return; }
+    if (!res.ok) { const d = await res.json().catch(() => ({})); toast(d.error ?? 'Failed to save', 'error'); return; }
     setMembers(m => m.map(x => x.id === memberId ? { ...x, scenario_access: modulesDraft } : x));
     setEditingModules(null);
   };
@@ -246,15 +250,15 @@ export default function TeamPage() {
   };
 
   const revokeInvite = async (id: string) => {
-    if (!confirm('Revoke this invite?')) return;
+    if (!(await confirm({ title: 'Revoke this invite?', confirmLabel: 'Revoke', danger: true }))) return;
     await fetch(`/api/team/candidates/${id}`, { method: 'DELETE' });
     setCandidates(c => c.filter(x => x.id !== id));
   };
 
   const sendUpgradeEmail = async (id: string) => {
     const res = await fetch(`/api/team/candidates/${id}/upgrade-email`, { method: 'POST' });
-    if (!res.ok) { const d = await res.json().catch(() => ({})); alert(`Failed: ${d.error ?? 'Unknown error'}`); return; }
-    alert('Upgrade email sent!');
+    if (!res.ok) { const d = await res.json().catch(() => ({})); toast(`Failed: ${d.error ?? 'Unknown error'}`, 'error'); return; }
+    toast('Upgrade email sent', 'success');
   };
 
   // Candidate filtering + sorting

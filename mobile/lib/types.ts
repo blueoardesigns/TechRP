@@ -62,5 +62,11 @@ export interface ScenarioConfig {
   label: string;
   description: string;
   icon: string;
+  /** Ionicons glyph name — line icon shown in the redesigned picker */
+  iconName: string;
   techRole: string;
+  /** One-line objective shown on the call-options screen */
+  goal: string;
+  /** Overrides `goal` for in-person contact modes */
+  goalInPerson?: string;
 }

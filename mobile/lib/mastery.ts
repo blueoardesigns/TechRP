@@ -13,6 +13,8 @@ export interface ScenarioMastery {
   nextTier: MedalTier | null;
   /** Qualifying sessions toward nextTier; null when gold */
   progress: { have: number; need: number } | null;
+  /** Highest display score (0–100) on this scenario */
+  best: number;
 }
 
 export interface MasteryMap {
@@ -58,6 +60,7 @@ export function computeMastery(sessions: ScoredSession[]): MasteryMap {
     byScenario[type] = {
       tier,
       nextTier: next?.tier ?? null,
+      best: Math.max(...scores),
       progress: next
         ? { have: scores.filter(sc => sc >= next.minScore).length, need: next.need }
         : null,

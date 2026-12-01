@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useToast } from '@/components/ui/toast';
+import { useConfirm } from '@/components/ui/dialog';
 
 interface CoachRow {
   id: string;
@@ -15,6 +17,8 @@ interface CoachRow {
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000';
 
 export default function AdminCoachesPage() {
+  const toast = useToast();
+  const confirm = useConfirm();
   const [coaches, setCoaches] = useState<CoachRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
@@ -59,12 +63,12 @@ export default function AdminCoachesPage() {
       setShowModal(false);
       fetchCoaches();
     } else {
-      alert(data.error ?? 'Failed to create coach');
+      toast(data.error ?? 'Failed to create coach', 'error');
     }
   };
 
   const handleDeactivate = async (coachId: string) => {
-    if (!confirm('Deactivate this coach?')) return;
+    if (!(await confirm({ title: 'Deactivate this coach?', confirmLabel: 'Deactivate', danger: true }))) return;
     await fetch('/api/admin/coaches', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },

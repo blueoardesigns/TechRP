@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef, useMemo } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, ActivityIndicator, Pressable, LayoutAnimation } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -31,6 +31,8 @@ export default function AssessmentScreen() {
   const [priorScored, setPriorScored] = useState<ScoredSession[] | null>(null);
   const [priorXPScores, setPriorXPScores] = useState<(number | null)[] | null>(null);
   const [scenarioType, setScenarioType] = useState<string | null>(null);
+  const [personaId, setPersonaId] = useState<string | null>(null);
+  const [openSection, setOpenSection] = useState<string | null>(null);
   const { profile } = useAuth();
   const router = useRouter();
   const abortRef = useRef<AbortController | null>(null);
@@ -148,6 +150,7 @@ export default function AssessmentScreen() {
       }
 
       setScenarioType(data.persona_scenario_type ?? null);
+      setPersonaId(data.persona_id ?? null);
 
       // Check if assessment already exists
       const raw = data.assessment;
@@ -505,49 +508,33 @@ export default function AssessmentScreen() {
     );
   }
 
-  return (
-    <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
-      {/* Score hero */}
-      <View style={styles.heroCard}>
-        <ScoreReveal
-          score={getDisplayScore(assessment).score}
-          letter={getDisplayScore(assessment).letter}
-          stats={stats}
-          streakDays={streakDays}
-          medal={medal}
-          xpGained={xpMoment.xpGained}
-          levelUp={xpMoment.levelUp}
-        />
-        <Text style={styles.summary}>{assessment.summary}</Text>
-      </View>
-
-      {/* Strengths */}
-      <SectionHeader label="Strengths" />
-      {assessment.strengths.map((s, i) => (
-        <View key={i} style={styles.bulletRow}>
-          <View style={[styles.bulletIcon, styles.strengthIcon]}>
-            <Ionicons name="checkmark" size={13} color={colors.scoreGreen} />
-          </View>
-          <Text style={styles.bulletText}>{s}</Text>
-        </View>
-      ))}
-
-      {/* Improvements */}
-      <SectionHeader label="Areas to Improve" />
-      {assessment.improvements.map((s, i) => (
-        <View key={i} style={styles.bulletRow}>
-          <View style={[styles.bulletIcon, styles.improvIcon]}>
-            <Ionicons name="arrow-forward" size={12} color={colors.accentLight} />
-          </View>
-          <Text style={styles.bulletText}>{s}</Text>
-        </View>
-      ))}
-
-      {/* Actions to take */}
-      {assessment.actions_to_take && assessment.actions_to_take.length > 0 && (
-        <>
-          <SectionHeader label="Practice Moments" />
-          {assessment.actions_to_take.map((a, i) => (
+  const takeaways = [
+    ...assessment.strengths.slice(0, 1).map(t => ({ kind: 'keep' as const, text: t })),
+    ...assessment.improvements.slice(0, 2).map(t => ({ kind: 'work' as const, text: t })),
+  ];
+  const toggle = (key: string) => {
+    LayoutAnimation.easeInEaseOut();
+    setOpenSection(cur => (cur === key ? null : key));
+  };
+  const sections: { key: string; title: string; count: number; body: React.ReactNode }[] = [
+    {
+      key: 'improve',
+      title: 'Areas to improve',
+      count: assessment.improvements.length,
+      body: assessment.improvements.map((s, i) => <Text key={i} style={styles.sectionLine}>{s}</Text>),
+    },
+    {
+      key: 'strengths',
+      title: 'Strengths',
+      count: assessment.strengths.length,
+      body: assessment.strengths.map((s, i) => <Text key={i} style={styles.sectionLine}>{s}</Text>),
+    },
+    ...(assessment.actions_to_take && assessment.actions_to_take.length > 0
+      ? [{
+          key: 'practice',
+          title: 'Practice moments',
+          count: assessment.actions_to_take.length,
+          body: assessment.actions_to_take.map((a, i) => (
             <View key={i} style={styles.actionCard}>
               <Text style={styles.actionLabel}>They said:</Text>
               <Text style={styles.actionQuote}>"{a.ai_said}"</Text>
@@ -559,20 +546,95 @@ export default function AssessmentScreen() {
                 </View>
               )}
             </View>
-          ))}
-        </>
-      )}
+          )),
+        }]
+      : []),
+  ];
 
-      {/* Done */}
-      <TouchableOpacity style={styles.doneButton} onPress={() => router.replace('/(tabs)/train')} activeOpacity={0.85}>
-        <Ionicons name="refresh" size={18} color="#fff" style={{ marginRight: 6 }} />
-        <Text style={styles.doneButtonText}>Train Again</Text>
-      </TouchableOpacity>
+  return (
+    <View style={styles.scroll}>
+      <ScrollView contentContainerStyle={styles.content}>
+        {/* Score hero */}
+        <View style={styles.heroCard}>
+          <ScoreReveal
+            score={getDisplayScore(assessment).score}
+            letter={getDisplayScore(assessment).letter}
+            stats={stats}
+            streakDays={streakDays}
+            medal={medal}
+            xpGained={xpMoment.xpGained}
+            levelUp={xpMoment.levelUp}
+          />
+          <Text style={styles.summary}>{assessment.summary}</Text>
+        </View>
 
-      <TouchableOpacity style={styles.sessionsButton} onPress={() => router.replace('/(tabs)/sessions')} activeOpacity={0.85}>
-        <Text style={styles.sessionsButtonText}>View All Sessions</Text>
-      </TouchableOpacity>
-    </ScrollView>
+        {/* Top takeaways */}
+        {takeaways.length > 0 && (
+          <>
+            <SectionHeader label="Top takeaways" />
+            {takeaways.map((t, i) => (
+              <View key={i} style={styles.takeaway}>
+                <View style={[styles.bulletIcon, t.kind === 'keep' ? styles.strengthIcon : styles.workIcon]}>
+                  <Ionicons
+                    name={t.kind === 'keep' ? 'checkmark' : 'arrow-up'}
+                    size={14}
+                    color={t.kind === 'keep' ? colors.scoreGreen : colors.scoreYellow}
+                  />
+                </View>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={[styles.takeawayKind, { color: t.kind === 'keep' ? colors.scoreGreen : colors.scoreYellow }]}>
+                    {t.kind === 'keep' ? 'Keep doing' : 'Work on'}
+                  </Text>
+                  <Text style={styles.bulletText}>{t.text}</Text>
+                </View>
+              </View>
+            ))}
+          </>
+        )}
+
+        {/* Collapsible detail */}
+        <View style={styles.sectionGroup}>
+          {sections.map((sec, i) => {
+            const open = openSection === sec.key;
+            return (
+              <View key={sec.key} style={i > 0 && styles.sectionDivider}>
+                <Pressable
+                  style={styles.sectionHead}
+                  onPress={() => toggle(sec.key)}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: open }}
+                >
+                  <Text style={styles.sectionTitle}>
+                    {sec.title} <Text style={styles.sectionCount}>{sec.count}</Text>
+                  </Text>
+                  <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textMuted} />
+                </Pressable>
+                {open && <View style={styles.sectionBody}>{sec.body}</View>}
+              </View>
+            );
+          })}
+        </View>
+      </ScrollView>
+
+      {/* Sticky footer */}
+      <View style={styles.footer}>
+        <TouchableOpacity style={styles.footerSecondary} onPress={() => router.replace('/(tabs)/sessions')} activeOpacity={0.85}>
+          <Text style={styles.sessionsButtonText}>Done</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.footerPrimary}
+          onPress={() =>
+            personaId && scenarioType
+              ? router.replace({ pathname: '/(tabs)/train/pre-call', params: { personaId, scenarioType } })
+              : router.replace('/(tabs)/train')
+          }
+          activeOpacity={0.85}
+        >
+          <Ionicons name="refresh" size={18} color="#fff" />
+          <Text style={styles.doneButtonText}>Try again</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
   );
 }
 
@@ -664,7 +726,7 @@ const styles = StyleSheet.create({
   errorButtons: { width: '100%', marginTop: spacing.lg, gap: spacing.sm },
 
   scroll: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: spacing.lg, paddingBottom: spacing.xxl * 2 },
+  content: { padding: spacing.lg, paddingBottom: spacing.xl },
 
   heroCard: {
     backgroundColor: colors.surface,
@@ -688,7 +750,34 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   strengthIcon: { backgroundColor: 'rgba(34,197,94,0.15)' },
-  improvIcon:   { backgroundColor: 'rgba(2,132,199,0.12)' },
+  workIcon:     { backgroundColor: 'rgba(255,214,10,0.14)' },
+  takeaway: {
+    flexDirection: 'row', gap: 12, alignItems: 'flex-start', padding: 14, marginBottom: spacing.sm,
+    borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border,
+  },
+  takeawayKind: { fontSize: 11, fontWeight: '600', letterSpacing: 0.8, textTransform: 'uppercase' },
+  sectionGroup: {
+    marginTop: spacing.lg, borderRadius: radius.md, backgroundColor: colors.surface,
+    borderWidth: 1, borderColor: colors.border, overflow: 'hidden',
+  },
+  sectionDivider: { borderTopWidth: 1, borderTopColor: colors.border },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16, minHeight: 52 },
+  sectionTitle: { color: colors.text, fontSize: 16, fontWeight: '600' },
+  sectionCount: { color: colors.textMuted, fontSize: 13, fontWeight: '500' },
+  sectionBody: { paddingHorizontal: 16, paddingBottom: 16, gap: 10 },
+  sectionLine: { color: '#D1D1D6', fontSize: 14, lineHeight: 21 },
+  footer: {
+    flexDirection: 'row', gap: 12, paddingHorizontal: spacing.lg, paddingTop: 14, paddingBottom: spacing.xl,
+    borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.bg,
+  },
+  footerPrimary: {
+    flex: 1, flexDirection: 'row', gap: 8, minHeight: 52, borderRadius: radius.md,
+    backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center',
+  },
+  footerSecondary: {
+    flex: 1, minHeight: 52, borderRadius: radius.md, backgroundColor: colors.surfaceHigh,
+    alignItems: 'center', justifyContent: 'center',
+  },
   bulletText: { flex: 1, color: colors.text, fontSize: 14, lineHeight: 22 },
 
   actionCard: {

@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState, useCallback } from 'react';
 import { AppShell } from '@/components/app-shell';
 import { SCENARIOS, type ScenarioGroup, type ScenarioType } from '@/lib/personas';
+import { useConfirm } from '@/components/ui/dialog';
 
 interface DBPersona {
   id: string;
@@ -185,6 +186,7 @@ function AIRewritePanel({ content, onRewrite }: { content: string; onRewrite: (c
 // ─── Main page ────────────────────────────────────────────────────────────────
 
 export default function PersonasPage() {
+  const confirm = useConfirm();
   const router = useRouter();
 
   const [personasByScenario, setPersonasByScenario] = useState<Record<string, DBPersona[]>>({});
@@ -283,7 +285,7 @@ export default function PersonasPage() {
   };
 
   const handleDelete = async (persona: DBPersona) => {
-    if (!confirm(`Delete "${persona.name}"?`)) return;
+    if (!(await confirm({ title: `Delete "${persona.name}"?`, confirmLabel: 'Delete', danger: true }))) return;
     setDeletingId(persona.id);
     try {
       await fetch(`/api/personas/${persona.id}`, { method: 'DELETE' });
