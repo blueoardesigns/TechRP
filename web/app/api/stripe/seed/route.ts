@@ -36,8 +36,11 @@ async function getOrCreatePrice(params: {
     lookup_keys: [params.lookupKey],
     limit: 1,
   })
-  if (existing.data.length > 0) return existing.data[0].id
+  const current = existing.data[0]
+  if (current && current.unit_amount === params.unitAmount) return current.id
 
+  // Amount changed (or no price yet): create a new price, move the lookup_key
+  // to it, and archive the old one so it can no longer be purchased.
   const price = await stripe.prices.create({
     product: params.productId,
     unit_amount: params.unitAmount,
@@ -47,6 +50,7 @@ async function getOrCreatePrice(params: {
     transfer_lookup_key: true,
     metadata: params.metadata,
   })
+  if (current) await stripe.prices.update(current.id, { active: false })
   return price.id
 }
 
@@ -105,7 +109,7 @@ export async function POST() {
     const proProductId = await getOrCreateProduct(
       'techRP_co_pro',
       'TechRP Company Pro',
-      '240 min/user/month — shared pool',
+      '200 min/user/month — shared pool',
     )
 
     for (const t of ['t1', 't2', 't3', 't4'] as const) {

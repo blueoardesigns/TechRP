@@ -11,7 +11,7 @@ export const DIFFICULTY_MODIFIERS: Record<Difficulty, string> = {
 };
 
 export const VAPI_ASSISTANT_ID = 'a2a54457-a2b0-4046-82b5-c7506ab9a401';
-export const GROQ_MODEL = 'llama-3.1-8b-instant';
+export const GROQ_MODEL = 'openai/gpt-oss-120b';
 
 export const SCENARIOS: ScenarioConfig[] = [
   // Technician

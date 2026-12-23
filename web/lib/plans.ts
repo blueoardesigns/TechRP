@@ -7,25 +7,25 @@ export const PLAN_MINUTES: Record<string, number> = {
   individual_growth:  240,
   individual_pro:     400,
   co_std_t1: 120, co_std_t2: 120, co_std_t3: 120, co_std_t4: 120,
-  co_pro_t1: 240, co_pro_t2: 240, co_pro_t3: 240, co_pro_t4: 240,
+  co_pro_t1: 200, co_pro_t2: 200, co_pro_t3: 200, co_pro_t4: 200,
 }
 
 export const PLAN_PRICE_CENTS: Record<string, number> = {
   individual_starter: 3499,
   individual_growth:  5799,
   individual_pro:     8999,
-  co_std_t1: 2799, co_std_t2: 2499, co_std_t3: 2199, co_std_t4: 1899,
-  co_pro_t1: 4499, co_pro_t2: 4299, co_pro_t3: 3999, co_pro_t4: 3499,
+  co_std_t1: 2799, co_std_t2: 2699, co_std_t3: 2599, co_std_t4: 2399,
+  co_pro_t1: 4499, co_pro_t2: 4399, co_pro_t3: 4199, co_pro_t4: 3999,
 }
 
 export const ADDON_PRICE_CENTS: Record<string, number> = {
   addon_hr_individual_starter: 1499,
-  addon_hr_individual_growth:  1299,
-  addon_hr_individual_pro:     1099,
-  addon_hr_co_t1: 1099,
-  addon_hr_co_t2:  999,
-  addon_hr_co_t3:  899,
-  addon_hr_co_t4:  849,
+  addon_hr_individual_growth:  1399,
+  addon_hr_individual_pro:     1299,
+  addon_hr_co_t1: 1399,
+  addon_hr_co_t2: 1299,
+  addon_hr_co_t3: 1249,
+  addon_hr_co_t4: 1199,
 }
 
 export const PLAN_LABEL: Record<string, string> = {

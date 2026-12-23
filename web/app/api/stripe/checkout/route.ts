@@ -128,7 +128,8 @@ export async function POST(req: NextRequest) {
         },
       },
       metadata: { user_id: userId, org_id: orgId ?? '', plan_id: planKey },
-      ...(discounts.length > 0 ? { discounts } : {}),
+      // Stripe allows either a pre-applied discount or the promo-code box, not both.
+      ...(discounts.length > 0 ? { discounts } : { allow_promotion_codes: true }),
       success_url: `${APP_URL}/billing?success=true`,
       cancel_url: `${APP_URL}/pricing`,
     })

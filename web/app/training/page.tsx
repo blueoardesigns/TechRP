@@ -61,7 +61,7 @@ function getOrCreateVapi(): Vapi | null {
   }
   return _vapiSingleton;
 }
-const GROQ_MODEL = 'llama-3.1-8b-instant';
+const GROQ_MODEL = 'openai/gpt-oss-120b';
 const HAIKU_MODEL = 'claude-haiku-4-5-20251001';
 
 // ElevenLabs voice pools — deterministic per persona so the same person always

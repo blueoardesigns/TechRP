@@ -43,7 +43,7 @@ const INDIVIDUAL_PLANS = [
       'Everything in Growth',
       'Field recording upload & scoring',
       'Advanced analytics',
-      'Add-on hours at $10.99/hr',
+      'Add-on hours at $12.99/hr',
     ],
   },
 ] as const;
@@ -67,14 +67,14 @@ const TEAM_PLANS = [
     key: 'pro',
     name: 'Company Pro',
     priceFrom: '$44.99',
-    minutesPerSeat: 240,
+    minutesPerSeat: 200,
     popular: true,
     features: [
-      '240 min/seat/mo',
+      '200 min/seat/mo',
       'Everything in Standard',
       'Advanced team analytics',
       'Custom persona creation',
-      'Add-on hours from $8.49/hr',
+      'Add-on hours from $11.99/hr',
     ],
   },
 ] as const;
@@ -102,7 +102,7 @@ const FAQ = [
   },
   {
     q: 'What if I need more minutes mid-month?',
-    a: 'You can purchase add-on hour blocks at any time. Pricing varies by plan: $10.99–$14.99/hr for individuals, $8.49–$10.99/hr for company plans.',
+    a: 'You can purchase add-on hour blocks at any time. Pricing varies by plan: $12.99–$14.99/hr for individuals, $11.99–$13.99/hr for company plans.',
   },
 ] as const;
 
@@ -228,7 +228,7 @@ export function PricingTabs() {
             Need more time?{' '}
             <span className="text-slate-400">
               Add-on hours available:{' '}
-              {tab === 'individual' ? '$10.99–$14.99/hr depending on plan.' : '$8.49–$10.99/hr depending on plan.'}
+              {tab === 'individual' ? '$12.99–$14.99/hr depending on plan.' : '$11.99–$13.99/hr depending on plan.'}
             </span>
           </p>
           {tab === 'team' && (

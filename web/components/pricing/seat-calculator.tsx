@@ -27,7 +27,7 @@ export function SeatCalculator({ onSelect }: Props) {
                 : 'bg-white/5 text-gray-400 hover:bg-white/10'
             }`}
           >
-            {t === 'std' ? 'Standard (120 min/user)' : 'Pro (240 min/user)'}
+            {t === 'std' ? 'Standard (120 min/user)' : 'Pro (200 min/user)'}
           </button>
         ))}
       </div>
